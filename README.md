@@ -23,6 +23,7 @@ Give Obsidian notes a calm, cinematic reading experience with Notion-style cover
 - Clearer code: shell commands, flags, and paths are coloured in Reading view and Live Preview, and so are unlabelled config files, file listings, and `!` comments
 - Content font presets for reading, technical notes, and long-form writing
 - Reading templates for balanced, bookish, focused, and technical notes
+- Notion-style page width: narrow, wide or full, as a default or per note
 - A dashboard for per-note and global settings
 
 ## Quick start
@@ -233,3 +234,18 @@ When copying or syncing this plugin to another device, include both `main.js` an
 ## License
 
 Cinematic Covers is released under the [MIT License](./LICENSE).
+
+## Page width
+
+Like Notion's "Full width" option, each note can be narrow (700px), wide (1000px) or full width.
+
+- Set the default in **Settings → Cinematic Covers → Page width** or in the dashboard.
+- Change one note with the ↔ button on its banner, or the **Change page width** command. This writes a `width` property to the note:
+
+```yaml
+---
+width: full   # narrow | wide | full
+---
+```
+
+Choosing the default width removes the property again.

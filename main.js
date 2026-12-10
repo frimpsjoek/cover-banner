@@ -138,6 +138,15 @@ const READING_TEMPLATE_PRESETS = {
   }
 };
 
+// Notion-style page width. A note's `width` property overrides the default.
+const PAGE_WIDTH_PRESETS = {
+  narrow: { label: "Narrow", width: "700px" },
+  wide: { label: "Wide", width: "1000px" },
+  full: { label: "Full width", width: "100%" }
+};
+const PAGE_WIDTH_ORDER = ["narrow", "wide", "full"];
+const PAGE_WIDTH_CLASSES = PAGE_WIDTH_ORDER.map(key => `cover-banner--width-${key}`);
+
 // Resize new photo downloads once; never rewrite existing vault images.
 async function optimizeBannerDownload(buffer, contentType) {
   if (!/^image\/(jpeg|png)(?:;|$)/i.test(contentType) || buffer.byteLength > 24 * 1024 * 1024) {
@@ -430,6 +439,8 @@ const DEFAULT_SETTINGS = {
   codeFont: "theme",
   contentFontSize: 16,
   readingTemplate: "balanced",
+  pageWidth: "narrow",
+  pageWidthField: "width",
   enhancedMarkdown: true,
   formatAiChats: true,
 
@@ -1269,6 +1280,23 @@ class CoverBannerDashboardView extends ItemView {
     templateSelect.addEventListener("change", updateTemplateHelp);
     updateTemplateHelp();
 
+    const widthRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
+    widthRow.createDiv({ text: "Page width", cls: "cover-banner-dashboard__label" });
+    const widthSelect = widthRow.createEl("select");
+    for (const key of PAGE_WIDTH_ORDER) {
+      const option = widthRow.ownerDocument.createElement("option");
+      option.value = key;
+      option.text = PAGE_WIDTH_PRESETS[key].label;
+      option.selected = (this.plugin.settings.pageWidth || "narrow") === key;
+      widthSelect.appendChild(option);
+    }
+    widthSelect.addEventListener("change", async () => {
+      this.plugin.settings.pageWidth = widthSelect.value;
+      await this.plugin.saveSettings();
+      this.plugin.requestRefresh();
+    });
+    el.createDiv({ cls: "cover-banner-dashboard__hint", text: "Default for all notes. Give a note its own width with the ↔ banner button or a `width: narrow | wide | full` property." });
+
     const fitRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
     fitRow.createDiv({ text: "Fit", cls: "cover-banner-dashboard__label" });
     const fit = fitRow.createEl("select");
@@ -1362,6 +1390,11 @@ module.exports = class CoverBannerPlugin extends Plugin {
       didMigrate = true;
     }
 
+    if (!PAGE_WIDTH_PRESETS[this.settings.pageWidth]) {
+      this.settings.pageWidth = DEFAULT_SETTINGS.pageWidth;
+      didMigrate = true;
+    }
+
     // migrate older settings
     if (!Array.isArray(this.settings.fieldFallbacks)) {
       this.settings.fieldFallbacks = [this.settings.fieldFallback || "banner", "cover"].filter(Boolean);
@@ -1414,6 +1447,10 @@ module.exports = class CoverBannerPlugin extends Plugin {
     }, 6 * 60 * 60 * 1000));
     this.registerShellHighlighting();
     this.addCommand({ id: "toggle-properties", name: "Hide or show properties", callback: () => this.toggleProperties() });
+    this.addCommand({ id: "cycle-page-width", name: "Change page width (narrow, wide, full)", callback: () => this.cyclePageWidth() });
+    for (const key of PAGE_WIDTH_ORDER) {
+      this.addCommand({ id: `page-width-${key}`, name: `Page width: ${PAGE_WIDTH_PRESETS[key].label}`, callback: () => this.setPageWidth(key) });
+    }
     this.addCommand({ id: "check-for-updates", name: "Check for plugin updates", callback: () => this.checkForUpdates(true) });
 
     // Parallax bookkeeping (view-content el -> { banner, onScroll })
@@ -1813,6 +1850,10 @@ module.exports = class CoverBannerPlugin extends Plugin {
     root.style.setProperty("--cover-banner-content-font", getContentFontStack(this.settings.contentFont));
     root.style.setProperty("--cover-banner-code-font", getCodeFontStack(this.settings.codeFont));
     root.style.setProperty("--cover-banner-font-size", `${normalizeFontSize(this.settings.contentFontSize)}px`);
+    const pageWidth = this.pageWidthFor(file);
+    root.classList.remove(...PAGE_WIDTH_CLASSES);
+    root.classList.add(`cover-banner--width-${pageWidth}`);
+    root.style.setProperty("--file-line-width", PAGE_WIDTH_PRESETS[pageWidth].width);
     if (this.settings.enhancedMarkdown) this.decorateShellBlocks(root);
     if (this.settings.enhancedMarkdown && this.settings.formatAiChats) {
       this.decorateAiChatBlocks(root);
@@ -1836,7 +1877,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
     const rawValue = this.getBannerValueFromFrontmatter(fm) || normalizeFieldValue(this.settings.defaultBanner);
     const src = this.resolveBannerValueToSrc(file, rawValue);
     // Reading view and Live Preview scroll separately, so each needs its own reserved space.
-    const renderKey = JSON.stringify([file.path, src, bannerFocus(fm), view.getMode?.(), this.getFaviconValueFromFrontmatter(fm),
+    const renderKey = JSON.stringify([file.path, src, bannerFocus(fm), view.getMode?.(), this.getFaviconValueFromFrontmatter(fm), pageWidth,
       ...["heightPx", "dim", "borderRadiusPx", "bannerCorners", "hideProperties", "objectFit", "fadeBottom", "pinBanner",
         "showBannerButtons", "parallaxEnabled", "parallaxStrength", "defaultFavicon"].map(key => this.settings[key])]);
     viewContent.querySelectorAll(".cover-banner__properties-hidden").forEach(el => {
@@ -1981,6 +2022,12 @@ module.exports = class CoverBannerPlugin extends Plugin {
           this.refreshAllViewBanners();
           this.refreshDashboard();
         })
+      );
+
+      const widthNow = this.pageWidthFor(file);
+      const widthNext = PAGE_WIDTH_ORDER[(PAGE_WIDTH_ORDER.indexOf(widthNow) + 1) % PAGE_WIDTH_ORDER.length];
+      actions.appendChild(
+        mkAction(widthNow === "full" ? "minimize-2" : "move-horizontal", `Page width: ${PAGE_WIDTH_PRESETS[widthNow].label} (click for ${PAGE_WIDTH_PRESETS[widthNext].label.toLowerCase()})`, () => this.cyclePageWidth())
       );
 
       actions.appendChild(
@@ -2243,6 +2290,40 @@ module.exports = class CoverBannerPlugin extends Plugin {
       doc.addEventListener("pointerup", onUp);
       down.preventDefault();
     });
+  }
+
+  pageWidthFor(file) {
+    const fm = this.getFrontmatterSafe(file);
+    const own = String(fm[this.settings.pageWidthField || "width"] ?? "").trim().toLowerCase();
+    if (PAGE_WIDTH_PRESETS[own]) return own;
+    return PAGE_WIDTH_PRESETS[this.settings.pageWidth] ? this.settings.pageWidth : "narrow";
+  }
+
+  // Width is stored on the note (like Notion's per-page "Full width"); choosing the
+  // default width removes the property so the note follows the global setting again.
+  async setPageWidth(value) {
+    const file = this.getCurrentMarkdownFile();
+    if (!looksLikeMarkdownFile(file)) {
+      new Notice("Cinematic Covers: no active note");
+      return;
+    }
+    const key = this.settings.pageWidthField || "width";
+    await this.app.fileManager.processFrontMatter(file, (fm) => {
+      if (value === this.settings.pageWidth) delete fm[key];
+      else fm[key] = value;
+    });
+    new Notice(`Page width: ${PAGE_WIDTH_PRESETS[value].label}`);
+    this.requestRefresh();
+  }
+
+  async cyclePageWidth() {
+    const file = this.getCurrentMarkdownFile();
+    if (!looksLikeMarkdownFile(file)) {
+      new Notice("Cinematic Covers: no active note");
+      return;
+    }
+    const current = this.pageWidthFor(file);
+    await this.setPageWidth(PAGE_WIDTH_ORDER[(PAGE_WIDTH_ORDER.indexOf(current) + 1) % PAGE_WIDTH_ORDER.length]);
   }
 
   async toggleProperties() {
@@ -2753,6 +2834,19 @@ class CoverBannerSettingTab extends PluginSettingTab {
           this.plugin.settings.readingTemplate = READING_TEMPLATE_PRESETS[value]
             ? value
             : DEFAULT_SETTINGS.readingTemplate;
+          await this.plugin.saveSettings();
+          this.plugin.requestRefresh();
+        });
+      });
+
+    new Setting(containerEl)
+      .setName("Page width")
+      .setDesc("Default width for notes, like Notion. A note's own `width` property (narrow, wide or full) overrides it; the banner's ↔ button and the \"Change page width\" command set that property.")
+      .addDropdown((d) => {
+        for (const key of PAGE_WIDTH_ORDER) d.addOption(key, PAGE_WIDTH_PRESETS[key].label);
+        d.setValue(this.plugin.settings.pageWidth || DEFAULT_SETTINGS.pageWidth);
+        d.onChange(async (value) => {
+          this.plugin.settings.pageWidth = PAGE_WIDTH_PRESETS[value] ? value : DEFAULT_SETTINGS.pageWidth;
           await this.plugin.saveSettings();
           this.plugin.requestRefresh();
         });
