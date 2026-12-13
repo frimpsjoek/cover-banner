@@ -1331,28 +1331,12 @@ class CoverBannerDashboardView extends ItemView {
       });
     }
 
-    el.createEl("h4", { text: "Defaults" });
-    const defRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    defRow.createDiv({ text: "Default banner", cls: "cover-banner-dashboard__label" });
-    const defInput = defRow.createEl("input", { type: "text" });
-    defInput.placeholder = "[[path/to/default.jpg]]";
-    defInput.value = this.plugin.settings.defaultBanner || "";
-    defInput.addEventListener("change", async () => {
-      this.plugin.settings.defaultBanner = defInput.value.trim();
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    el.createEl("h4", { text: "Pexels" });
-    const keyRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    keyRow.createDiv({ text: "API key", cls: "cover-banner-dashboard__label" });
-    const keyInput = keyRow.createEl("input", { type: "password" });
-    keyInput.value = this.plugin.settings.pexelsApiKey || "";
-    keyInput.placeholder = "Pexels API key";
-    keyInput.addEventListener("change", async () => {
-      this.plugin.settings.pexelsApiKey = keyInput.value;
-      await this.plugin.saveSettings();
-      new Notice("Note Banner & Type: saved Pexels key");
+    const moreRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
+    const moreBtn = moreRow.createEl("button", { text: "Defaults and API key in Settings…" });
+    moreBtn.style.gridColumn = "1 / -1";
+    moreBtn.addEventListener("click", () => {
+      this.app.setting?.open?.();
+      this.app.setting?.openTabById?.(this.plugin.manifest.id);
     });
     el.scrollTop = scrollTop;
   }
