@@ -694,6 +694,95 @@
   font-weight: 700;
 }
 
+/* Chat exports -------------------------------------------------------------
+   Reading view marks every block of a turn with .cb-chat-role-*; Tool turns and
+   thinking blocks fold under a one-line label. */
+.cover-banner--enhanced-markdown .markdown-preview-view :is(.cb-chat-head, .cb-chat-body) {
+  display: flow-root; /* keep inner margins inside the turn's left rule */
+}
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-head {
+  margin-top: 1.6rem;
+}
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-head :is(h2, h3, h4) {
+  margin: 0 0 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border: 0;
+}
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-head.cb-chat-role-user :is(h2, h3, h4) { color: var(--text-accent); }
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-body.cb-chat-role-user,
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-head.cb-chat-role-user {
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--text-accent);
+}
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-body.cb-chat-role-system,
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-body.cb-chat-role-developer {
+  color: var(--text-muted);
+  font-size: 0.92em;
+}
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-head.cb-chat-role-assistant { padding-left: 0.9rem; }
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-body.cb-chat-role-assistant { padding-left: 0.9rem; }
+
+/* Tool turns: muted, one-line header, folded until clicked. */
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-head.cb-chat-role-tool {
+  margin-top: 0.4rem;
+  padding: 0.15rem 0.9rem;
+}
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-head.cb-chat-role-tool :is(h2, h3, h4) {
+  margin: 0;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-head.cb-chat-collapse { cursor: pointer; }
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-head.cb-chat-collapse :is(h2, h3, h4)::before {
+  content: "▸";
+  display: inline-block;
+  width: 1.1em;
+  transition: transform 0.15s ease;
+}
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-head.cb-chat-collapse.is-open :is(h2, h3, h4)::before { transform: rotate(90deg); }
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-head.cb-chat-collapse:not(.is-open) :is(h2, h3, h4)[data-cb-count]::after {
+  content: "  ·  click to expand";
+}
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-body.cb-chat-role-tool {
+  margin-left: 0.9rem;
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--cb-line);
+  font-size: 0.85em;
+  color: var(--text-muted);
+}
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-body.cb-chat-collapse:not(.is-open) { display: none; }
+
+/* Thinking blocks: folded to one line. */
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-thinking {
+  margin-block: 0.5rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px dashed var(--cb-line);
+  border-radius: 10px;
+  color: var(--text-muted);
+  font-size: 0.92em;
+}
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-thinking-collapse { cursor: pointer; padding: 0.3rem 0.9rem; }
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-thinking-collapse:not(.is-open) > * { display: none; }
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-thinking-collapse:not(.is-open)::before {
+  content: "▸  Thinking";
+  font-size: 0.8rem;
+  font-style: italic;
+}
+.cover-banner--enhanced-markdown .markdown-preview-view .cb-chat-thinking-collapse.is-open::before {
+  content: "▾  Thinking";
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.8rem;
+  font-style: italic;
+}
+
 /* Reading templates ------------------------------------------------------ */
 
 .cover-banner-template-balanced .markdown-preview-view,

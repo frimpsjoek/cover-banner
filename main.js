@@ -454,6 +454,8 @@ const DEFAULT_SETTINGS = {
   pageWidthField: "width",
   enhancedMarkdown: true,
   formatAiChats: true,
+  chatCollapseTools: true,
+  chatHideThinking: true,
 
   // defaults
   // defaultBanner can be a wikilink [[...]] or path or url
@@ -1231,6 +1233,18 @@ class CoverBannerDashboardView extends ItemView {
       this.plugin.requestRefresh();
     });
 
+    for (const [key, label] of [["chatCollapseTools", "Collapse tool calls and output"], ["chatHideThinking", "Hide thinking blocks"]]) {
+      const row = el.createDiv({ cls: "cover-banner-dashboard__row" });
+      row.createDiv({ text: label, cls: "cover-banner-dashboard__label" });
+      const toggle = row.createEl("input", { type: "checkbox" });
+      toggle.checked = !!this.plugin.settings[key];
+      toggle.addEventListener("change", async () => {
+        this.plugin.settings[key] = !!toggle.checked;
+        await this.plugin.saveSettings();
+        this.plugin.requestRefresh();
+      });
+    }
+
     const fontRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
     fontRow.createDiv({ text: "Content font", cls: "cover-banner-dashboard__label" });
     const fontSelect = fontRow.createEl("select");
@@ -1374,6 +1388,8 @@ module.exports = class CoverBannerPlugin extends Plugin {
       "hideTitle",
       "enhancedMarkdown",
       "formatAiChats",
+      "chatCollapseTools",
+      "chatHideThinking",
       "fadeBottom",
       "autoSetEnabled",
       "autoSetOnOpen"
@@ -1665,6 +1681,110 @@ module.exports = class CoverBannerPlugin extends Plugin {
     });
   }
 
+  clearChatTurns(root) {
+    root.querySelectorAll("[data-cb-role], [data-cb-think]").forEach((el) => {
+      el.classList.remove("cb-chat-head", "cb-chat-body", "cb-chat-collapse", "is-open", "cb-chat-thinking", "cb-chat-thinking-collapse");
+      for (const c of [...el.classList]) if (c.startsWith("cb-chat-role-")) el.classList.remove(c);
+      delete el.dataset.cbRole; delete el.dataset.cbTurn; delete el.dataset.cbCount; el.querySelectorAll(":scope > [data-cb-count]").forEach((x) => delete x.dataset.cbCount); delete el.dataset.cbThink;
+    });
+  }
+
+  // Reading-view chat exports: "### User/Assistant/Tool" headings (Hermes, Claude, ChatGPT
+  // exporters), "## Tool calls" blocks and thinking blocks. Reading view renders each block as
+  // a sibling div, so turns are marked by walking siblings; CSS does the styling and folding.
+  decorateChatTurns(root, file) {
+    this.clearChatTurns(root);
+    if (!this._chatOpen) this._chatOpen = new Set();
+    const headRe = /^\s*(user|assistant|system|developer|tool|human|ai|claude|chatgpt)\b/i;
+    const roleOf = (word) => {
+      const w = word.toLowerCase();
+      if (w === "human") return "user";
+      if (w === "ai" || w === "claude" || w === "chatgpt") return "assistant";
+      return w;
+    };
+    const fmtTime = (s) => s.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/g, (iso) => {
+      const d = new Date(iso);
+      return isNaN(d) ? iso : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    });
+    const path = file?.path || "";
+    root.querySelectorAll(".markdown-preview-view .markdown-preview-sizer").forEach((sizer) => {
+      const blocks = [...sizer.querySelectorAll(".markdown-preview-section > div")];
+      let role = null, turn = -1, head = null, count = 0, found = false;
+      const finish = () => { if (head) { head.dataset.cbCount = String(count); const hh = head.querySelector(":scope > h2, :scope > h3, :scope > h4"); if (hh) hh.dataset.cbCount = String(count); } };
+      for (const block of blocks) {
+        const h = block.querySelector(":scope > h2, :scope > h3, :scope > h4");
+        if (h) {
+          const text = (h.textContent || "").trim();
+          const m = h.tagName === "H2" ? null : text.match(headRe);
+          const isToolCalls = /^tool calls?$/i.test(text);
+          if (m || isToolCalls) {
+            finish();
+            role = isToolCalls ? "tool" : roleOf(m[1]);
+            turn += 1; count = 0; found = true; head = block;
+            block.classList.add("cb-chat-head", `cb-chat-role-${role}`);
+            block.dataset.cbRole = role; block.dataset.cbTurn = String(turn);
+            if (isToolCalls) block.dataset.cbLabel = "Tool calls";
+            h.childNodes.forEach((n) => { if (n.nodeType === 3 && n.nodeValue) n.nodeValue = fmtTime(n.nodeValue); });
+            if (role === "tool" && this.settings.chatCollapseTools) {
+              block.classList.add("cb-chat-collapse");
+              if (this._chatOpen.has(`${path}#${turn}`)) block.classList.add("is-open");
+              if (!block.dataset.cbBound) {
+                block.dataset.cbBound = "1";
+                const key = `${path}#${turn}`;
+                block.addEventListener("click", () => {
+                  const open = block.classList.toggle("is-open");
+                  sizer.querySelectorAll(`[data-cb-turn="${block.dataset.cbTurn}"]`).forEach((el) => el.classList.toggle("is-open", open));
+                  if (open) this._chatOpen.add(key); else this._chatOpen.delete(key);
+                });
+              }
+            }
+            continue;
+          }
+          if (h.tagName === "H2") { finish(); role = null; head = null; continue; }
+        }
+        if (role) {
+          block.classList.add("cb-chat-body", `cb-chat-role-${role}`);
+          block.dataset.cbRole = role; block.dataset.cbTurn = String(turn);
+          if (role === "tool" && this.settings.chatCollapseTools) {
+            block.classList.add("cb-chat-collapse");
+            if (this._chatOpen.has(`${path}#${turn}`)) block.classList.add("is-open");
+          }
+          count += 1;
+        }
+      }
+      finish();
+      // Reading view renders long notes in chunks while you scroll: redecorate on new chunks.
+      if (!sizer.dataset.cbObs && typeof MutationObserver !== "undefined") {
+        sizer.dataset.cbObs = "1";
+        let timer = null;
+        new MutationObserver(() => {
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            if (sizer.isConnected && this.settings.formatAiChats) this.decorateChatTurns(root, file);
+          }, 150);
+        }).observe(sizer, { childList: true, subtree: true });
+      }
+    });
+
+    // Thinking blocks, anywhere in the note.
+    const sel = "think, thinking, reasoning, .callout[data-callout='thinking'], .callout[data-callout='thought'], .callout[data-callout='reasoning'], details";
+    root.querySelectorAll(`.markdown-preview-view ${sel.split(", ").join(", .markdown-preview-view ")}`).forEach((el) => {
+      if (el.tagName === "DETAILS") {
+        const t = (el.querySelector(":scope > summary")?.textContent || "").trim();
+        if (!/^(thinking|thought|reasoning)\b/i.test(t)) return;
+      }
+      el.dataset.cbThink = "1";
+      el.classList.add("cb-chat-thinking");
+      if (this.settings.chatHideThinking) {
+        el.classList.add("cb-chat-thinking-collapse");
+        if (!el.dataset.cbBound) {
+          el.dataset.cbBound = "1";
+          el.addEventListener("click", (ev) => { if (el.classList.contains("cb-chat-thinking-collapse")) { el.classList.toggle("is-open"); ev.preventDefault(); } });
+        }
+      }
+    });
+  }
+
   async openDashboard() {
     this._dashboardFile = this.getCurrentMarkdownFile();
     // Open a full tab on mobile so controls have usable screen space.
@@ -1868,7 +1988,9 @@ module.exports = class CoverBannerPlugin extends Plugin {
     if (this.settings.enhancedMarkdown) this.decorateShellBlocks(root);
     if (this.settings.enhancedMarkdown && this.settings.formatAiChats) {
       this.decorateAiChatBlocks(root);
+      this.decorateChatTurns(root, file);
     } else {
+      this.clearChatTurns(root);
       root.querySelectorAll(".cover-banner-ai-message").forEach((el) => {
         el.classList.remove("cover-banner-ai-message", "cover-banner-ai-system", "cover-banner-ai-developer", "cover-banner-ai-user", "cover-banner-ai-assistant", "cover-banner-ai-tool");
         delete el.dataset.coverBannerAiRole;
@@ -2785,6 +2907,28 @@ class CoverBannerSettingTab extends PluginSettingTab {
       .addToggle((t) =>
         t.setValue(!!this.plugin.settings.formatAiChats).onChange(async (v) => {
           this.plugin.settings.formatAiChats = !!v;
+          await this.plugin.saveSettings();
+          this.plugin.requestRefresh();
+        })
+      );
+
+    new Setting(containerEl)
+      .setName("Collapse tool calls and output")
+      .setDesc("In chat exports, fold Tool messages and Tool calls blocks under their heading. Click a heading to expand it.")
+      .addToggle((t) =>
+        t.setValue(!!this.plugin.settings.chatCollapseTools).onChange(async (v) => {
+          this.plugin.settings.chatCollapseTools = !!v;
+          await this.plugin.saveSettings();
+          this.plugin.requestRefresh();
+        })
+      );
+
+    new Setting(containerEl)
+      .setName("Hide thinking blocks")
+      .setDesc("Fold reasoning blocks (<thinking>, <think>, [!thinking] callouts, Thinking details) into a one-line label. Click to expand.")
+      .addToggle((t) =>
+        t.setValue(!!this.plugin.settings.chatHideThinking).onChange(async (v) => {
+          this.plugin.settings.chatHideThinking = !!v;
           await this.plugin.saveSettings();
           this.plugin.requestRefresh();
         })

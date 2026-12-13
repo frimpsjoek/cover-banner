@@ -137,6 +137,10 @@ Use **Code font** to choose the face for code blocks and inline code. Code fonts
 
 Atkinson Hyperlegible has almost no Greek and no arrows, so IBM Plex Sans supplies those characters.
 
+### Chat exports
+
+Reading view styles chat transcripts exported with `### User`, `### Assistant` and `### Tool` headings (Hermes, Claude and ChatGPT style exports): user turns get an accent rule, assistant turns read as plain prose, timestamps become short local times, and **Tool** turns and `## Tool calls` blocks fold under a one-line header you click to expand. Thinking blocks (`> [!thinking]` callouts, `<details>` summaries starting with Thinking or Reasoning) fold to a single "Thinking" line. Turn off either behaviour with **Collapse tool calls and output** and **Hide thinking blocks**.
+
 ## Reading templates
 
 Use **Reading template** in the dashboard or settings to change the note’s
