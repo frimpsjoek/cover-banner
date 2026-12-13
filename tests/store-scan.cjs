@@ -12,4 +12,4 @@ assert.equal(fonts.length, 10, 'all ten bundled fonts stay');
 assert.ok(fonts.every((t) => t === 'font/woff2'), `bundled fonts must be WOFF2, found ${[...new Set(fonts)]}`);
 const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
 assert.ok(manifest.description.length <= 250);
-console.log(`PASS: styles.css ${(Buffer.byteLength(raw) / 1e6).toFixed(2)} MB, no !important, no :has, nine WOFF2 fonts`);
+console.log(`PASS: styles.css ${(Buffer.byteLength(raw) / 1e6).toFixed(2)} MB, no !important, no :has, ten WOFF2 fonts`);
