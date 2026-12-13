@@ -15,12 +15,13 @@
 
 /* Built-in abstract minimalist fallback when no banner src exists */
 .cover-banner.is-default {
-  background: var(--cover-banner-default-bg,
+  --cb-default-bg: var(--cover-banner-default-bg,
     radial-gradient(120% 150% at 12% 18%, rgba(83, 145, 180, 0.62) 0%, rgba(83, 145, 180, 0) 58%),
     radial-gradient(120% 150% at 84% 12%, rgba(104, 76, 116, 0.48) 0%, rgba(104, 76, 116, 0) 56%),
     radial-gradient(120% 160% at 58% 88%, rgba(66, 123, 104, 0.5) 0%, rgba(66, 123, 104, 0) 62%),
     linear-gradient(180deg, #304c5a 0%, #26383c 52%, #18221f 100%)
   );
+  background: var(--cb-default-bg);
 }
 
 .cover-banner__img {
@@ -49,33 +50,38 @@
   z-index: 1;
 }
 
-/* Optional bottom fade. A mask makes the whole banner (image and dim overlay)
-   truly transparent at the bottom, so it blends into any theme or background.
-   The alpha follows a smoothstep curve; --cover-banner-fade-size sets its height. */
+/* Optional bottom fade. The mask goes on the picture layers only (image, default
+   background, dim overlay), so the icon and action buttons stay fully visible.
+   Alpha follows an eased curve; --cover-banner-fade-size sets its height. */
 .cover-banner[data-fade] {
   --cover-banner-fade-size: 70%;
+  --cb-fade-mask: linear-gradient(to bottom,
+    #000 0%,
+    #000 calc(100% - var(--cover-banner-fade-size)),
+    rgba(0, 0, 0, 0.94) calc(100% - var(--cover-banner-fade-size) * 0.85),
+    rgba(0, 0, 0, 0.78) calc(100% - var(--cover-banner-fade-size) * 0.70),
+    rgba(0, 0, 0, 0.58) calc(100% - var(--cover-banner-fade-size) * 0.55),
+    rgba(0, 0, 0, 0.35) calc(100% - var(--cover-banner-fade-size) * 0.40),
+    rgba(0, 0, 0, 0.16) calc(100% - var(--cover-banner-fade-size) * 0.25),
+    rgba(0, 0, 0, 0.04) calc(100% - var(--cover-banner-fade-size) * 0.10),
+    transparent 100%);
   background: transparent;
   box-shadow: none;
-  -webkit-mask-image: linear-gradient(to bottom,
-    #000 0%,
-    #000 calc(100% - var(--cover-banner-fade-size)),
-    rgba(0, 0, 0, 0.94) calc(100% - var(--cover-banner-fade-size) * 0.85),
-    rgba(0, 0, 0, 0.78) calc(100% - var(--cover-banner-fade-size) * 0.70),
-    rgba(0, 0, 0, 0.58) calc(100% - var(--cover-banner-fade-size) * 0.55),
-    rgba(0, 0, 0, 0.35) calc(100% - var(--cover-banner-fade-size) * 0.40),
-    rgba(0, 0, 0, 0.16) calc(100% - var(--cover-banner-fade-size) * 0.25),
-    rgba(0, 0, 0, 0.04) calc(100% - var(--cover-banner-fade-size) * 0.10),
-    transparent 100%);
-  mask-image: linear-gradient(to bottom,
-    #000 0%,
-    #000 calc(100% - var(--cover-banner-fade-size)),
-    rgba(0, 0, 0, 0.94) calc(100% - var(--cover-banner-fade-size) * 0.85),
-    rgba(0, 0, 0, 0.78) calc(100% - var(--cover-banner-fade-size) * 0.70),
-    rgba(0, 0, 0, 0.58) calc(100% - var(--cover-banner-fade-size) * 0.55),
-    rgba(0, 0, 0, 0.35) calc(100% - var(--cover-banner-fade-size) * 0.40),
-    rgba(0, 0, 0, 0.16) calc(100% - var(--cover-banner-fade-size) * 0.25),
-    rgba(0, 0, 0, 0.04) calc(100% - var(--cover-banner-fade-size) * 0.10),
-    transparent 100%);
+}
+.cover-banner[data-fade] .cover-banner__img,
+.cover-banner[data-fade]::after,
+.cover-banner.is-default[data-fade]::before {
+  -webkit-mask-image: var(--cb-fade-mask);
+  mask-image: var(--cb-fade-mask);
+}
+.cover-banner.is-default[data-fade]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--cb-default-bg);
+  border-radius: inherit;
+  z-index: 0;
+  pointer-events: none;
 }
 
 /* Hide rendered properties without changing the note's YAML/frontmatter.
