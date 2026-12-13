@@ -49,23 +49,33 @@
   z-index: 1;
 }
 
-/* Optional bottom fade: blend image into note background */
-.cover-banner[data-fade]::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 72%;
-  /* fade to the theme background so the banner "disappears" at the bottom */
-  background: linear-gradient(to bottom,
-    rgba(0, 0, 0, 0) 0%,
-    color-mix(in srgb, var(--background-primary) 5%, transparent) 28%,
-    color-mix(in srgb, var(--background-primary) 42%, transparent) 68%,
-    var(--background-primary) 100%
-  );
-  pointer-events: none;
-  z-index: 1;
+/* Optional bottom fade. A mask makes the whole banner (image and dim overlay)
+   truly transparent at the bottom, so it blends into any theme or background.
+   The alpha follows a smoothstep curve; --cover-banner-fade-size sets its height. */
+.cover-banner[data-fade] {
+  --cover-banner-fade-size: 70%;
+  background: transparent;
+  box-shadow: none;
+  -webkit-mask-image: linear-gradient(to bottom,
+    #000 0%,
+    #000 calc(100% - var(--cover-banner-fade-size)),
+    rgba(0, 0, 0, 0.94) calc(100% - var(--cover-banner-fade-size) * 0.85),
+    rgba(0, 0, 0, 0.78) calc(100% - var(--cover-banner-fade-size) * 0.70),
+    rgba(0, 0, 0, 0.58) calc(100% - var(--cover-banner-fade-size) * 0.55),
+    rgba(0, 0, 0, 0.35) calc(100% - var(--cover-banner-fade-size) * 0.40),
+    rgba(0, 0, 0, 0.16) calc(100% - var(--cover-banner-fade-size) * 0.25),
+    rgba(0, 0, 0, 0.04) calc(100% - var(--cover-banner-fade-size) * 0.10),
+    transparent 100%);
+  mask-image: linear-gradient(to bottom,
+    #000 0%,
+    #000 calc(100% - var(--cover-banner-fade-size)),
+    rgba(0, 0, 0, 0.94) calc(100% - var(--cover-banner-fade-size) * 0.85),
+    rgba(0, 0, 0, 0.78) calc(100% - var(--cover-banner-fade-size) * 0.70),
+    rgba(0, 0, 0, 0.58) calc(100% - var(--cover-banner-fade-size) * 0.55),
+    rgba(0, 0, 0, 0.35) calc(100% - var(--cover-banner-fade-size) * 0.40),
+    rgba(0, 0, 0, 0.16) calc(100% - var(--cover-banner-fade-size) * 0.25),
+    rgba(0, 0, 0, 0.04) calc(100% - var(--cover-banner-fade-size) * 0.10),
+    transparent 100%);
 }
 
 /* Hide rendered properties without changing the note's YAML/frontmatter.
