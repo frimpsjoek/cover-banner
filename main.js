@@ -1057,32 +1057,40 @@ class CoverBannerDashboardView extends ItemView {
       this.render();
     });
 
-    // note icon row
-    const iconRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
+    // note icon: one compact row. Click the icon to pick one; "Default" resets it.
+    const iconRow = el.createDiv({ cls: "cover-banner-dashboard__row cb-note-icon-row" });
     iconRow.createDiv({ text: "Note icon", cls: "cover-banner-dashboard__label" });
-    const iconInput = iconRow.createEl("input", { type: "text" });
-    iconInput.placeholder = "📝, iconify:bx:bxs-flask, or https://...ico";
-    iconInput.value = this.plugin.getFaviconValueForActive() || this.plugin.settings.defaultFavicon || "📝";
-    const iconSave = iconRow.createEl("button", { text: "Set" });
-    const iconClear = iconRow.createEl("button", { text: "Clear" });
-    iconSave.addEventListener("click", async () => {
+    const current = this.plugin.getFaviconValueForActive();
+    const defaultIcon = normalizeFieldValue(this.plugin.settings.defaultFavicon) || "📝";
+    const activeFile = () => {
       const f = this.plugin.getCurrentMarkdownFile();
-      if (!looksLikeMarkdownFile(f)) {
-        new Notice("Note Banner & Type: no active note");
-        return;
-      }
-      await this.plugin.setFaviconField(f, iconInput.value.trim());
-      this.plugin.requestRefresh();
+      if (!looksLikeMarkdownFile(f)) { new Notice("Note Banner & Type: no active note"); return null; }
+      return f;
+    };
+    const raw = String(current || defaultIcon);
+    const iconBtn = iconRow.createEl("button", { cls: "cb-note-icon-btn", attr: { title: "Choose an icon", "aria-label": "Choose a note icon" } });
+    let src = null;
+    if (/^iconify:|^https?:/i.test(raw) || ICON_IMAGE_EXT_RE.test(raw)) {
+      try { const f = this.plugin.getCurrentMarkdownFile(); src = f ? this.plugin.resolveNoteIconValueToSrc(f, raw) : null; } catch (e) { src = null; }
+    }
+    if (src) iconBtn.createEl("img", { attr: { src, alt: "" } });
+    else iconBtn.setText(/^iconify:/i.test(raw) ? "◎" : raw);
+    if (!current) iconBtn.addClass("is-default");
+    iconBtn.addEventListener("click", () => {
+      const f = activeFile();
+      if (f) new IconPickerModal(this.app, this.plugin, f).open();
     });
-    iconClear.addEventListener("click", async () => {
-      const f = this.plugin.getCurrentMarkdownFile();
-      if (!looksLikeMarkdownFile(f)) {
-        new Notice("Note Banner & Type: no active note");
-        return;
-      }
+    const defBtn = iconRow.createEl("button", { text: "Default" });
+    defBtn.disabled = !current;
+    defBtn.addEventListener("click", async () => {
+      const f = activeFile();
+      if (!f) return;
       await this.plugin.setFaviconField(f, "", { allowEmpty: true });
-      iconInput.value = "";
       this.plugin.requestRefresh();
+      let done = false;
+      const finish = () => { if (done) return; done = true; this.app.metadataCache.offref(ref); this.render(); };
+      const ref = this.app.metadataCache.on("changed", (file) => { if (file?.path === f.path) finish(); });
+      setTimeout(finish, 1200);
     });
 
     // Settings panel
