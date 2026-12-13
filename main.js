@@ -60,6 +60,12 @@ const CONTENT_FONT_PRESETS = {
   openSans: { label: "Open Sans — clear and open", stack: '"Open Sans", "IBM Plex Sans", sans-serif' },
   notoSans: { label: "Noto Sans — clean reading", stack: '"Noto Sans", "IBM Plex Sans", sans-serif' },
   literata: { label: "Literata — book-style reading", stack: '"Literata", Georgia, serif' },
+  georgia: { label: "Georgia — classic serif (system)", stack: 'Georgia, "Source Serif 4", "Literata", serif' },
+  outfit: {
+    label: "Outfit — geometric, modern",
+    // Outfit is Latin-only: bundled Inter supplies Greek, arrows and symbols.
+    stack: '"Outfit", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+  },
   theme: {
     label: "Theme default",
     stack: "var(--font-text-theme, -apple-system, BlinkMacSystemFont, sans-serif)"

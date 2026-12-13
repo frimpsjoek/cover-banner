@@ -285,12 +285,12 @@ try:
         }""")
         check(hidden_title == 0, "hide title still works without !important", hidden_title)
         fonts_ok = page.evaluate("""async () => {
-            const names = ['Inter', 'Source Serif 4', 'IBM Plex Mono', 'IBM Plex Sans', 'Atkinson Hyperlegible', 'Lato', 'Open Sans', 'Noto Sans', 'Literata'];
+            const names = ['Inter', 'Source Serif 4', 'IBM Plex Mono', 'IBM Plex Sans', 'Atkinson Hyperlegible', 'Lato', 'Open Sans', 'Noto Sans', 'Literata', 'Outfit'];
             const out = {};
             for (const n of names) { const loaded = await document.fonts.load(`16px "${n}"`); out[n] = loaded.some((f) => f.family.replace(/["']/g, '') === n && f.status === 'loaded'); }
             return out;
         }""")
-        check(all(fonts_ok.values()), "all nine bundled fonts load", fonts_ok)
+        check(all(fonts_ok.values()), "all ten bundled fonts load", fonts_ok)
 
         open_note("Drag.md", "preview")
         drag_box = page.evaluate("""() => { const b = [...document.querySelectorAll('.cover-banner')].find((e) => e.offsetParent !== null).getBoundingClientRect(); return {x: b.x + b.width / 2, y: b.y + 60}; }""")

@@ -41,6 +41,7 @@ EXPECT = {
     ("CONTENT_FONT_PRESETS", "openSans"): "Open Sans",
     ("CONTENT_FONT_PRESETS", "notoSans"): "Noto Sans",
     ("CONTENT_FONT_PRESETS", "literata"): "Literata",
+    ("CONTENT_FONT_PRESETS", "outfit"): "Outfit",
     ("CONTENT_FONT_PRESETS", "atkinson"): "Atkinson Hyperlegible Next",
     ("CONTENT_FONT_PRESETS", "sourceSerif"): "Source Serif 4",
     ("CONTENT_FONT_PRESETS", "plexSans"): "IBM Plex Sans",

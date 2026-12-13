@@ -8,7 +8,7 @@ assert.ok(!css.includes(':has('), 'styles.css uses :has');
 const js = fs.readFileSync('main.js', 'utf8');
 assert.ok(!js.includes('!important') && !js.includes(':has('), 'main.js injects !important or :has');
 const fonts = [...raw.matchAll(/url\(["']?data:([^;]+);base64,/g)].map((m) => m[1]);
-assert.equal(fonts.length, 9, 'all nine bundled fonts stay');
+assert.equal(fonts.length, 10, 'all ten bundled fonts stay');
 assert.ok(fonts.every((t) => t === 'font/woff2'), `bundled fonts must be WOFF2, found ${[...new Set(fonts)]}`);
 const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
 assert.ok(manifest.description.length <= 250);
