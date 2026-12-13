@@ -475,6 +475,7 @@ const DEFAULT_SETTINGS = {
   formatAiChats: true,
   chatCollapseTools: true,
   chatHideThinking: true,
+  basesShowMore: true,
 
   // defaults
   // defaultBanner can be a wikilink [[...]] or path or url
@@ -1346,7 +1347,7 @@ class CoverBannerDashboardView extends ItemView {
       this.plugin.requestRefresh();
     });
 
-    for (const [key, label] of [["chatCollapseTools", "Collapse tool calls and output"], ["chatHideThinking", "Hide thinking blocks"]]) {
+    for (const [key, label] of [["chatCollapseTools", "Collapse tool calls and output"], ["chatHideThinking", "Hide thinking blocks"], ["basesShowMore", "Show more on long tables"]]) {
       const row = el.createDiv({ cls: "cover-banner-dashboard__row" });
       row.createDiv({ text: label, cls: "cover-banner-dashboard__label" });
       const toggle = row.createEl("input", { type: "checkbox" });
@@ -1394,6 +1395,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
       "formatAiChats",
       "chatCollapseTools",
       "chatHideThinking",
+      "basesShowMore",
       "fadeBottom",
       "autoSetEnabled",
       "autoSetOnOpen"
@@ -1683,6 +1685,55 @@ module.exports = class CoverBannerPlugin extends Plugin {
       el.classList.add("cover-banner-ai-message", `cover-banner-ai-${role}`);
       el.dataset.coverBannerAiRole = role;
     });
+  }
+
+  clearBasesTables(root) {
+    root.querySelectorAll(".cb-bases-more").forEach((b) => b.remove());
+    root.querySelectorAll(".bases-view[data-cb-more]").forEach((v) => {
+      v.style.removeProperty("max-height");
+      delete v.dataset.cbMore;
+    });
+  }
+
+  // Embedded Bases tables are capped by the vault's CSS and scroll inside the cap. Add a
+  // "Show more" button under each capped table that raises the cap a step at a time.
+  decorateBasesTables(root) {
+    if (!this.settings.basesShowMore) { this.clearBasesTables(root); return; }
+    const STEP = 360;
+    root.querySelectorAll(".bases-embed").forEach((embed) => {
+      const view = embed.querySelector(".bases-view[data-view-type=\"table\"]");
+      if (!view) return;
+      let btn = embed.querySelector(":scope > .cb-bases-more");
+      const overflowing = view.scrollHeight > view.clientHeight + 4;
+      const expanded = view.dataset.cbMore === "1";
+      if (!overflowing && !expanded) { btn?.remove(); return; }
+      if (!btn) {
+        btn = embed.createEl("button", { cls: "cb-bases-more", attr: { type: "button" } });
+        btn.addEventListener("click", (ev) => {
+          ev.preventDefault(); ev.stopPropagation();
+          const v = embed.querySelector(".bases-view");
+          if (!v) return;
+          if (v.scrollHeight > v.clientHeight + 4) {
+            const cur = v.getBoundingClientRect().height;
+            v.style.maxHeight = `${Math.round(cur + STEP)}px`;
+            v.dataset.cbMore = "1";
+          } else {
+            v.style.removeProperty("max-height");
+            delete v.dataset.cbMore;
+          }
+          setTimeout(() => this.decorateBasesTables(root), 50);
+        });
+      }
+      btn.setText(overflowing ? "Show more" : "Show less");
+    });
+    if (!root.dataset.cbBasesObs && typeof MutationObserver !== "undefined") {
+      root.dataset.cbBasesObs = "1";
+      let timer = null;
+      new MutationObserver(() => {
+        clearTimeout(timer);
+        timer = setTimeout(() => { if (root.isConnected) this.decorateBasesTables(root); }, 400);
+      }).observe(root, { childList: true, subtree: true });
+    }
   }
 
   clearChatTurns(root) {
@@ -1990,6 +2041,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
     root.classList.add(`cover-banner--width-${pageWidth}`);
     root.style.setProperty("--file-line-width", PAGE_WIDTH_PRESETS[pageWidth].width);
     if (this.settings.enhancedMarkdown) this.decorateShellBlocks(root);
+    this.decorateBasesTables(root);
     if (this.settings.enhancedMarkdown && this.settings.formatAiChats) {
       this.decorateAiChatBlocks(root);
       this.decorateChatTurns(root, file);
@@ -2938,6 +2990,17 @@ class CoverBannerSettingTab extends PluginSettingTab {
       .addToggle((t) =>
         t.setValue(!!this.plugin.settings.chatCollapseTools).onChange(async (v) => {
           this.plugin.settings.chatCollapseTools = !!v;
+          await this.plugin.saveSettings();
+          this.plugin.requestRefresh();
+        })
+      );
+
+    new Setting(containerEl)
+      .setName("Show more on long tables")
+      .setDesc("Add a Show more button under embedded Bases tables that scroll, so you can load more rows a step at a time.")
+      .addToggle((t) =>
+        t.setValue(!!this.plugin.settings.basesShowMore).onChange(async (v) => {
+          this.plugin.settings.basesShowMore = !!v;
           await this.plugin.saveSettings();
           this.plugin.requestRefresh();
         })

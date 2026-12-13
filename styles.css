@@ -989,3 +989,18 @@
 .cb-note-icon-btn img { max-width: 22px; max-height: 22px; object-fit: contain; }
 
 .cover-banner-picker__group { margin: 12px 0 6px; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+
+/* Show more under capped Bases tables */
+.bases-embed > .cb-bases-more {
+  display: block;
+  margin: 4px auto 0;
+  padding: 2px 14px;
+  font-size: 0.8em;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 999px;
+  box-shadow: none;
+  cursor: pointer;
+}
+.bases-embed > .cb-bases-more:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
