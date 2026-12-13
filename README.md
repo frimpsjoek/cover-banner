@@ -121,7 +121,7 @@ Tool:
 
 ## Content fonts
 
-Additional offline reading fonts: **Lato**, **Open Sans**, **Noto Sans**, **Literata**, and **Outfit**. **Georgia** uses the system font (not bundled). Select them under **Content font** in the dashboard or settings.
+Additional offline reading fonts: **Lato**, **Open Sans**, **Noto Sans**, **Literata**, **Outfit**, **Plus Jakarta Sans**, **Sora**, **Manrope**, **Urbanist**, and **Lexend**. **Georgia** uses the system font (not bundled). Select them under **Content font** in the dashboard or settings.
 
 Use **Font size** in the dashboard or plugin settings to adjust text from **12–32 px** (default **16 px**) in Reading view and Live Preview. The chosen size takes precedence over template text sizing; templates still control spacing.
 

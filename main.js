@@ -66,6 +66,11 @@ const CONTENT_FONT_PRESETS = {
     // Outfit is Latin-only: bundled Inter supplies Greek, arrows and symbols.
     stack: '"Outfit", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
   },
+  plusJakarta: { label: "Plus Jakarta Sans — friendly, polished", stack: '"Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
+  sora: { label: "Sora — wide, techy geometric", stack: '"Sora", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
+  manrope: { label: "Manrope — modern, quietly sharp", stack: '"Manrope", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
+  urbanist: { label: "Urbanist — soft, elegant geometric", stack: '"Urbanist", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
+  lexend: { label: "Lexend — airy, easy to read", stack: '"Lexend", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
   theme: {
     label: "Theme default",
     stack: "var(--font-text-theme, -apple-system, BlinkMacSystemFont, sans-serif)"
