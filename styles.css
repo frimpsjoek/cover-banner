@@ -1004,3 +1004,32 @@
   cursor: pointer;
 }
 .bases-embed > .cb-bases-more:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
+
+/* View tabs above embedded Bases (Notion-style) */
+.bases-embed > .cb-view-tabs {
+  display: flex;
+  gap: 2px;
+  margin: 0 0 4px;
+  padding: 0 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.bases-embed > .cb-view-tabs::-webkit-scrollbar { display: none; }
+.cb-view-tab {
+  flex: none;
+  padding: 5px 10px;
+  font-size: 0.85em;
+  color: var(--text-muted);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 6px 6px 0 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+.cb-view-tab:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
+.cb-view-tab.is-active { color: var(--text-normal); border-bottom-color: var(--text-accent); font-weight: 600; }
+.bases-embed.cb-has-tabs .bases-toolbar-views-menu { display: none; }
+/* The view menu flashes open while a tab drives it; keep it invisible. */
+body.cb-tab-switching .menu.bases-toolbar-views-menu { opacity: 0; pointer-events: none; }

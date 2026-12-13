@@ -22,7 +22,8 @@ const {
   ItemView,
   WorkspaceLeaf,
   setIcon,
-  addIcon
+  addIcon,
+  parseYaml
 } = obsidian;
 
 const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|bmp|tiff?|svg)$/i;
@@ -476,6 +477,7 @@ const DEFAULT_SETTINGS = {
   chatCollapseTools: true,
   chatHideThinking: true,
   basesShowMore: true,
+  basesViewTabs: true,
 
   // defaults
   // defaultBanner can be a wikilink [[...]] or path or url
@@ -1347,7 +1349,7 @@ class CoverBannerDashboardView extends ItemView {
       this.plugin.requestRefresh();
     });
 
-    for (const [key, label] of [["chatCollapseTools", "Collapse tool calls and output"], ["chatHideThinking", "Hide thinking blocks"], ["basesShowMore", "Show more on long tables"]]) {
+    for (const [key, label] of [["chatCollapseTools", "Collapse tool calls and output"], ["chatHideThinking", "Hide thinking blocks"], ["basesShowMore", "Show more on long tables"], ["basesViewTabs", "View tabs on embedded tables"]]) {
       const row = el.createDiv({ cls: "cover-banner-dashboard__row" });
       row.createDiv({ text: label, cls: "cover-banner-dashboard__label" });
       const toggle = row.createEl("input", { type: "checkbox" });
@@ -1396,6 +1398,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
       "chatCollapseTools",
       "chatHideThinking",
       "basesShowMore",
+      "basesViewTabs",
       "fadeBottom",
       "autoSetEnabled",
       "autoSetOnOpen"
@@ -1687,6 +1690,85 @@ module.exports = class CoverBannerPlugin extends Plugin {
     });
   }
 
+  async getBaseViewNames(linktext) {
+    const file = this.app.metadataCache.getFirstLinkpathDest(linktext, "") || this.app.vault.getAbstractFileByPath(linktext);
+    if (!file || file.extension !== "base") return null;
+    if (!this._baseViews) this._baseViews = new Map();
+    const hit = this._baseViews.get(file.path);
+    if (hit && hit.mtime === file.stat.mtime) return hit.names;
+    let names = [];
+    try {
+      const data = parseYaml(await this.app.vault.cachedRead(file));
+      names = (data?.views || []).map((v) => String(v?.name || "")).filter(Boolean);
+    } catch (e) { names = []; }
+    this._baseViews.set(file.path, { mtime: file.stat.mtime, names });
+    return names;
+  }
+
+  clearBasesTabs(root) {
+    root.querySelectorAll(".cb-view-tabs").forEach((t) => t.remove());
+    root.querySelectorAll(".bases-embed.cb-has-tabs").forEach((e) => e.classList.remove("cb-has-tabs"));
+  }
+
+  // Notion-style view tabs above an embedded Bases view. Picking a tab drives the toolbar's
+  // own view menu, so Bases still owns filters, sorting and state.
+  decorateBasesTabs(root) {
+    if (!this.settings.basesViewTabs) { this.clearBasesTabs(root); return; }
+    root.querySelectorAll(".bases-embed").forEach(async (embed) => {
+      const src = embed.getAttribute("src") || "";
+      const linktext = src.split("#")[0];
+      if (!/\.base$/i.test(linktext)) return;
+      const menuBtn = embed.querySelector(".bases-toolbar-views-menu");
+      if (!menuBtn) return;
+      const current = (menuBtn.textContent || "").trim();
+      let tabs = embed.querySelector(":scope > .cb-view-tabs");
+      const names = await this.getBaseViewNames(linktext);
+      if (!names || names.length < 2) { tabs?.remove(); embed.classList.remove("cb-has-tabs"); return; }
+      const sig = names.join("|");
+      if (tabs && tabs.dataset.sig !== sig) { tabs.remove(); tabs = null; }
+      if (!tabs) {
+        tabs = embed.createDiv({ cls: "cb-view-tabs", attr: { role: "tablist" } });
+        embed.prepend(tabs);
+        tabs.dataset.sig = sig;
+        for (const name of names) {
+          const b = tabs.createEl("button", { text: name, cls: "cb-view-tab", attr: { type: "button", role: "tab" } });
+          b.addEventListener("click", (ev) => {
+            ev.preventDefault(); ev.stopPropagation();
+            this.switchBaseView(embed, name);
+          });
+        }
+      }
+      embed.classList.add("cb-has-tabs");
+      tabs.querySelectorAll(".cb-view-tab").forEach((b) => {
+        const on = b.textContent === current;
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-selected", on ? "true" : "false");
+      });
+    });
+  }
+
+  async switchBaseView(embed, name) {
+    const btn = embed.querySelector(".bases-toolbar-views-menu .text-icon-button") || embed.querySelector(".bases-toolbar-views-menu");
+    if (!btn) return;
+    const doc = embed.ownerDocument;
+    const fire = (el, type) => el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: doc.defaultView }));
+    doc.body.classList.add("cb-tab-switching");
+    try {
+      for (const t of ["mousedown", "mouseup", "click"]) fire(btn, t);
+      let item = null;
+      for (let i = 0; i < 12 && !item; i++) {
+        await new Promise((r) => setTimeout(r, 40));
+        item = [...doc.querySelectorAll(".menu.bases-toolbar-views-menu .bases-toolbar-menu-item")]
+          .find((el) => (el.textContent || "").trim() === name);
+      }
+      if (item) for (const t of ["mousedown", "mouseup", "click"]) fire(item, t);
+      else doc.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    } finally {
+      setTimeout(() => doc.body.classList.remove("cb-tab-switching"), 250);
+      setTimeout(() => this.decorateBasesTabs(embed.closest(".workspace-leaf-content") || embed), 500);
+    }
+  }
+
   clearBasesTables(root) {
     root.querySelectorAll(".cb-bases-more").forEach((b) => b.remove());
     root.querySelectorAll(".bases-view[data-cb-more]").forEach((v) => {
@@ -1731,7 +1813,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
       let timer = null;
       new MutationObserver(() => {
         clearTimeout(timer);
-        timer = setTimeout(() => { if (root.isConnected) this.decorateBasesTables(root); }, 400);
+        timer = setTimeout(() => { if (root.isConnected) { this.decorateBasesTables(root); this.decorateBasesTabs(root); } }, 400);
       }).observe(root, { childList: true, subtree: true });
     }
   }
@@ -2042,6 +2124,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
     root.style.setProperty("--file-line-width", PAGE_WIDTH_PRESETS[pageWidth].width);
     if (this.settings.enhancedMarkdown) this.decorateShellBlocks(root);
     this.decorateBasesTables(root);
+    this.decorateBasesTabs(root);
     if (this.settings.enhancedMarkdown && this.settings.formatAiChats) {
       this.decorateAiChatBlocks(root);
       this.decorateChatTurns(root, file);
@@ -2990,6 +3073,17 @@ class CoverBannerSettingTab extends PluginSettingTab {
       .addToggle((t) =>
         t.setValue(!!this.plugin.settings.chatCollapseTools).onChange(async (v) => {
           this.plugin.settings.chatCollapseTools = !!v;
+          await this.plugin.saveSettings();
+          this.plugin.requestRefresh();
+        })
+      );
+
+    new Setting(containerEl)
+      .setName("View tabs on embedded tables")
+      .setDesc("Show a Notion-style tab for each view above embedded Bases (Today, Tomorrow, Overdue, …) so you can switch views in place.")
+      .addToggle((t) =>
+        t.setValue(!!this.plugin.settings.basesViewTabs).onChange(async (v) => {
+          this.plugin.settings.basesViewTabs = !!v;
           await this.plugin.saveSettings();
           this.plugin.requestRefresh();
         })
