@@ -1,6 +1,6 @@
-# Cinematic Covers
+# Note Banner & Type
 
-*Covers, fonts, and note styling.*
+*Cinematic cover banners, fonts, and note styling.*
 
 Give Obsidian notes a calm, cinematic reading experience with Notion-style cover banners, subtle motion, note icons, and refined Markdown typography.
 
@@ -29,9 +29,9 @@ Give Obsidian notes a calm, cinematic reading experience with Notion-style cover
 ## Quick start
 
 1. Open **Settings → Community plugins → Browse**.
-2. Search for **Cinematic Covers**.
+2. Search for **Note Banner & Type**.
 3. Install and enable it.
-4. Open the command palette and run **Cinematic Covers: Open dashboard**.
+4. Open the command palette and run **Note Banner & Type: Open dashboard**.
 5. Choose a banner, adjust the appearance, and save.
 
 The plugin works in both **Reading view** and **Live Preview**.
@@ -90,7 +90,7 @@ Supported values include emoji, Iconify icons, favicon or image URLs, and local 
 
 ## Appearance controls
 
-Open the Cinematic Covers dashboard or plugin settings to control:
+Open the Note Banner & Type dashboard or plugin settings to control:
 
 | Option | What it changes |
 | --- | --- |
@@ -152,12 +152,12 @@ with any content font preset.
 
 ## Commands
 
-- **Cinematic Covers: Open dashboard**
-- **Cinematic Covers: Auto-set banner (URL/Book)**
-- **Cinematic Covers: Pick a banner…**
-- **Cinematic Covers: Clear invalid banner field**
+- **Note Banner & Type: Open dashboard**
+- **Note Banner & Type: Auto-set banner (URL/Book)**
+- **Note Banner & Type: Pick a banner…**
+- **Note Banner & Type: Clear invalid banner field**
 
-You can also open the dashboard from the Cinematic Covers ribbon icon.
+You can also open the dashboard from the Note Banner & Type ribbon icon.
 
 ## Settings and privacy
 
@@ -167,7 +167,7 @@ Pexels and Pixabay are optional. You can use built-in covers, local images, URLs
 
 ## Moving from Banners
 
-Notes written for the [Banners](https://github.com/noatpad/obsidian-banners) plugin by noatpad (MIT) work without changes. Cinematic Covers reads its `banner` image forms, `banner_x` and `banner_y` crop position, and `banner_icon`. Drag to reposition follows the same idea and saves to the same fields. No Banners code is included. `banner_lock` is not read.
+Notes written for the [Banners](https://github.com/noatpad/obsidian-banners) plugin by noatpad (MIT) work without changes. Note Banner & Type reads its `banner` image forms, `banner_x` and `banner_y` crop position, and `banner_icon`. Drag to reposition follows the same idea and saves to the same fields. No Banners code is included. `banner_lock` is not read.
 
 ## Network use
 
@@ -194,7 +194,7 @@ Unchanged banners are reused across note refreshes, and images decode asynchrono
 
 ## Automatic updates
 
-Version 0.5.8 includes automatic updates, enabled by default. It checks the public `frimpsjoek/cover-banner` GitHub repository at startup and every six hours, downloads newer stable releases, and asks you to restart Obsidian to apply them. No account or API key is needed. Disable this under **Settings → Cinematic Covers → Automatic updates** if you prefer manual updates. Use **Check now** there or the **Check for plugin updates** command for an immediate check.
+Version 0.5.8 includes automatic updates, enabled by default. It checks the public `frimpsjoek/cover-banner` GitHub repository at startup and every six hours, downloads newer stable releases, and asks you to restart Obsidian to apply them. No account or API key is needed. Disable this under **Settings → Note Banner & Type → Automatic updates** if you prefer manual updates. Use **Check now** there or the **Check for plugin updates** command for an immediate check.
 
 Updates preserve `data.json`. The updater validates release identity and Obsidian compatibility, downloads all three required files before installation, and creates `.update-backup` copies. If a write fails, it attempts to restore the previous files. Network errors during background checks are logged without interrupting your work. Each device checks independently while Obsidian is running.
 
@@ -207,7 +207,7 @@ Install 0.5.8 once using the steps below to get the updater. Future releases mus
 3. Enable the plugin again. Confirm the new version number in Community plugins.
 4. Repeat in each device's vault, or sync the updated plugin files and reload the plugin there.
 
-The plugin folder stays named `cover-banner` even though its display name is Cinematic Covers.
+The plugin folder stays named `cover-banner` even though its display name is Note Banner & Type.
 
 ## Device support
 
@@ -233,13 +233,13 @@ When copying or syncing this plugin to another device, include both `main.js` an
 
 ## License
 
-Cinematic Covers is released under the [MIT License](./LICENSE).
+Note Banner & Type is released under the [MIT License](./LICENSE).
 
 ## Page width
 
 Like Notion's "Full width" option, each note can be narrow (700px), wide (1000px) or full width.
 
-- Set the default in **Settings → Cinematic Covers → Page width** or in the dashboard.
+- Set the default in **Settings → Note Banner & Type → Page width** or in the dashboard.
 - Change one note with the ↔ button on its banner, or the **Change page width** command. This writes a `width` property to the note:
 
 ```yaml

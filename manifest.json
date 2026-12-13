@@ -1,9 +1,9 @@
 {
   "id": "cover-banner",
-  "name": "Cinematic Covers",
+  "name": "Note Banner & Type",
   "version": "0.6.10",
   "minAppVersion": "1.4.0",
-  "description": "Cover banners, readable fonts, and cleaner notes, with built-in covers, note icons, syntax colours for code and config files, and title and properties controls.",
+  "description": "Notion-style cover banners and header images, custom fonts and typography, page width, note icons, and cleaner notes. Pick a banner, a font and a layout.",
   "author": "Joseph Frimpong",
   "authorUrl": "https://github.com/frimpsjoek",
   "isDesktopOnly": false

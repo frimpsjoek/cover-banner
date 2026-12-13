@@ -1,5 +1,5 @@
 /*
-Cinematic Covers (Obsidian plugin)
+Note Banner & Type (Obsidian plugin)
 
 v0.5.2-local
 - One ribbon icon opens a RIGHT-PANEL dashboard (like Notion controls)
@@ -751,18 +751,18 @@ class PexelsPickerModal extends Modal {
           const localLink = await this.plugin.downloadImageToVault(full, `pexels-${this.file.basename}`);
           if (localLink) {
             await this.plugin.setFrontmatterPrimary(this.file, localLink);
-            new Notice("Cinematic Covers: banner set from Pexels");
+            new Notice("Note Banner & Type: banner set from Pexels");
             this.plugin.requestRefresh();
             this.close();
           } else {
             // Fallback to remote URL if binary download fails in the local environment.
             try {
               await this.plugin.setFrontmatterPrimary(this.file, full);
-              new Notice("Cinematic Covers: banner set from Pexels URL");
+              new Notice("Note Banner & Type: banner set from Pexels URL");
               this.plugin.requestRefresh();
               this.close();
             } catch {
-              new Notice("Cinematic Covers: failed to set image");
+              new Notice("Note Banner & Type: failed to set image");
               item.removeClass("is-loading");
             }
           }
@@ -981,7 +981,7 @@ class CoverBannerDashboardView extends ItemView {
   }
 
   getDisplayText() {
-    return "Cinematic Covers";
+    return "Note Banner & Type";
   }
 
   getIcon() {
@@ -1006,7 +1006,7 @@ class CoverBannerDashboardView extends ItemView {
     el.setAttribute("aria-label", "Cover and reading settings");
 
     const header = el.createDiv({ cls: "cover-banner-dashboard__header" });
-    header.createEl("h3", { text: "Cinematic Covers" });
+    header.createEl("h3", { text: "Note Banner & Type" });
     header.createDiv({ text: "Covers, fonts, and note styling.", cls: "cover-banner-dashboard__sub" });
 
     const file = this.plugin.getCurrentMarkdownFile();
@@ -1025,11 +1025,11 @@ class CoverBannerDashboardView extends ItemView {
     mkBtn("wand-sparkles", "Auto-set banner (URL/Book)", async () => {
       const f = this.plugin.getCurrentMarkdownFile();
       if (!looksLikeMarkdownFile(f)) {
-        new Notice("Cinematic Covers: no active note");
+        new Notice("Note Banner & Type: no active note");
         return;
       }
       const ok = await this.plugin.autoSetForFile(f, { force: true, createEmptyOnFail: true });
-      new Notice(ok ? "Cinematic Covers: banner set" : "Cinematic Covers: no banner found");
+      new Notice(ok ? "Note Banner & Type: banner set" : "Note Banner & Type: no banner found");
       this.plugin.requestRefresh();
       this.render();
     });
@@ -1037,7 +1037,7 @@ class CoverBannerDashboardView extends ItemView {
     mkBtn("image-plus", "Pick a banner…", async () => {
       const f = this.plugin.getCurrentMarkdownFile();
       if (!looksLikeMarkdownFile(f)) {
-        new Notice("Cinematic Covers: no active note");
+        new Notice("Note Banner & Type: no active note");
         return;
       }
       new PexelsPickerModal(this.app, this.plugin, f).open();
@@ -1046,7 +1046,7 @@ class CoverBannerDashboardView extends ItemView {
     mkBtn("eraser", "Clear invalid banner field", async () => {
       const f = this.plugin.getCurrentMarkdownFile();
       if (!looksLikeMarkdownFile(f)) {
-        new Notice("Cinematic Covers: no active note");
+        new Notice("Note Banner & Type: no active note");
         return;
       }
       const cleared = await this.plugin.clearInvalidPrimaryField(f);
@@ -1066,7 +1066,7 @@ class CoverBannerDashboardView extends ItemView {
     iconSave.addEventListener("click", async () => {
       const f = this.plugin.getCurrentMarkdownFile();
       if (!looksLikeMarkdownFile(f)) {
-        new Notice("Cinematic Covers: no active note");
+        new Notice("Note Banner & Type: no active note");
         return;
       }
       await this.plugin.setFaviconField(f, iconInput.value.trim());
@@ -1075,7 +1075,7 @@ class CoverBannerDashboardView extends ItemView {
     iconClear.addEventListener("click", async () => {
       const f = this.plugin.getCurrentMarkdownFile();
       if (!looksLikeMarkdownFile(f)) {
-        new Notice("Cinematic Covers: no active note");
+        new Notice("Note Banner & Type: no active note");
         return;
       }
       await this.plugin.setFaviconField(f, "", { allowEmpty: true });
@@ -1151,7 +1151,7 @@ class CoverBannerDashboardView extends ItemView {
     pinToggle.addEventListener("change", async () => {
       this.plugin.settings.pinBanner = !!pinToggle.checked;
       await this.plugin.saveSettings();
-      new Notice(`Cinematic Covers: pinBanner = ${this.plugin.settings.pinBanner ? "ON" : "OFF"}`);
+      new Notice(`Note Banner & Type: pinBanner = ${this.plugin.settings.pinBanner ? "ON" : "OFF"}`);
       this.plugin.refreshAllViewBanners();
       this.plugin.refreshDashboard();
     });
@@ -1345,7 +1345,7 @@ class CoverBannerDashboardView extends ItemView {
     keyInput.addEventListener("change", async () => {
       this.plugin.settings.pexelsApiKey = keyInput.value;
       await this.plugin.saveSettings();
-      new Notice("Cinematic Covers: saved Pexels key");
+      new Notice("Note Banner & Type: saved Pexels key");
     });
     el.scrollTop = scrollTop;
   }
@@ -1445,7 +1445,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
     if (didMigrate) {
       // persist migration so data.json reflects the active settings
       await this.saveData(this.settings);
-      new Notice("Cinematic Covers: migrated settings (primary field = cover)");
+      new Notice("Note Banner & Type: migrated settings (primary field = cover)");
       console.log("CoverBanner: migrated settings", this.settings);
     }
 
@@ -1471,7 +1471,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
     this.registerView(VIEW_TYPE, (leaf) => new CoverBannerDashboardView(leaf, this));
 
     // SINGLE ribbon icon: open dashboard
-    this.addRibbonIcon(TOOL_ICON, "Cinematic Covers dashboard", async () => {
+    this.addRibbonIcon(TOOL_ICON, "Note Banner & Type dashboard", async () => {
       await this.openDashboard();
     });
 
@@ -1508,7 +1508,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
       callback: async () => {
         const file = this.getCurrentMarkdownFile();
         if (!looksLikeMarkdownFile(file)) {
-          new Notice("Cinematic Covers: no active note");
+          new Notice("Note Banner & Type: no active note");
           return;
         }
         new PexelsPickerModal(this.app, this, file).open();
@@ -1521,11 +1521,11 @@ module.exports = class CoverBannerPlugin extends Plugin {
       callback: async () => {
         const file = this.getCurrentMarkdownFile();
         if (!looksLikeMarkdownFile(file)) {
-          new Notice("Cinematic Covers: no active note");
+          new Notice("Note Banner & Type: no active note");
           return;
         }
         const ok = await this.autoSetForFile(file, { force: true, createEmptyOnFail: true });
-        new Notice(ok ? "Cinematic Covers: banner set" : "Cinematic Covers: no banner found");
+        new Notice(ok ? "Note Banner & Type: banner set" : "Note Banner & Type: no banner found");
         this.requestRefresh();
       }
     });
@@ -1536,11 +1536,11 @@ module.exports = class CoverBannerPlugin extends Plugin {
       callback: async () => {
         const file = this.getCurrentMarkdownFile();
         if (!looksLikeMarkdownFile(file)) {
-          new Notice("Cinematic Covers: no active note");
+          new Notice("Note Banner & Type: no active note");
           return;
         }
         const cleared = await this.clearInvalidPrimaryField(file);
-        new Notice(cleared ? `Cinematic Covers: cleared ${this.settings.fieldPrimary}` : "Cinematic Covers: nothing to clear");
+        new Notice(cleared ? `Note Banner & Type: cleared ${this.settings.fieldPrimary}` : "Note Banner & Type: nothing to clear");
         this.requestRefresh();
       }
     });
@@ -1581,8 +1581,8 @@ module.exports = class CoverBannerPlugin extends Plugin {
       };
       if (!newer(version, installed.version)) {
         if (manual) new Notice(installed.version !== this.manifest.version
-          ? "Cinematic Covers: update installed. Restart Obsidian to finish."
-          : "Cinematic Covers is up to date.");
+          ? "Note Banner & Type: update installed. Restart Obsidian to finish."
+          : "Note Banner & Type is up to date.");
         return;
       }
       const names = ["main.js", "styles.css", "manifest.json"];
@@ -1617,10 +1617,10 @@ module.exports = class CoverBannerPlugin extends Plugin {
         if (failures.length) throw new Error(`Restore ${failures.join(", ")} from the .update-backup files in the plugin folder.`);
         throw error;
       }
-      new Notice(`Cinematic Covers ${version} installed. Restart Obsidian to finish updating.`, 15000);
+      new Notice(`Note Banner & Type ${version} installed. Restart Obsidian to finish updating.`, 15000);
     } catch (error) {
-      console.error("Cinematic Covers update failed", error);
-      if (manual) new Notice(`Cinematic Covers: update failed. ${error.message}`, 10000);
+      console.error("Note Banner & Type update failed", error);
+      if (manual) new Notice(`Note Banner & Type: update failed. ${error.message}`, 10000);
     } finally {
       this._updating = false;
     }
@@ -1985,14 +1985,14 @@ module.exports = class CoverBannerPlugin extends Plugin {
       };
 
       actions.appendChild(
-        mkAction(TOOL_ICON, "Open Cinematic Covers dashboard", () => this.openDashboard())
+        mkAction(TOOL_ICON, "Open Note Banner & Type dashboard", () => this.openDashboard())
       );
 
       actions.appendChild(
         mkAction("image", "Pick a banner", () => {
           const f = this.getCurrentMarkdownFile();
           if (!looksLikeMarkdownFile(f)) {
-            new Notice("Cinematic Covers: no active note");
+            new Notice("Note Banner & Type: no active note");
             return;
           }
           new PexelsPickerModal(this.app, this, f).open();
@@ -2003,11 +2003,11 @@ module.exports = class CoverBannerPlugin extends Plugin {
         mkAction("sparkles", "Auto-set banner", async () => {
           const f = this.getCurrentMarkdownFile();
           if (!looksLikeMarkdownFile(f)) {
-            new Notice("Cinematic Covers: no active note");
+            new Notice("Note Banner & Type: no active note");
             return;
           }
           const ok = await this.autoSetForFile(f, { force: true, createEmptyOnFail: true });
-          new Notice(ok ? "Cinematic Covers: banner set" : "Cinematic Covers: no banner found");
+          new Notice(ok ? "Note Banner & Type: banner set" : "Note Banner & Type: no banner found");
           this.requestRefresh();
         })
       );
@@ -2016,11 +2016,11 @@ module.exports = class CoverBannerPlugin extends Plugin {
         mkAction("x-circle", "Clear invalid banner field", async () => {
           const f = this.getCurrentMarkdownFile();
           if (!looksLikeMarkdownFile(f)) {
-            new Notice("Cinematic Covers: no active note");
+            new Notice("Note Banner & Type: no active note");
             return;
           }
           const cleared = await this.clearInvalidPrimaryField(f);
-          new Notice(cleared ? `Cinematic Covers: cleared ${this.settings.fieldPrimary}` : "Cinematic Covers: nothing to clear");
+          new Notice(cleared ? `Note Banner & Type: cleared ${this.settings.fieldPrimary}` : "Note Banner & Type: nothing to clear");
           this.requestRefresh();
         })
       );
@@ -2029,7 +2029,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
         mkAction("pin", isPinned ? "Unpin banner" : "Pin banner", async () => {
           this.settings.pinBanner = !coerceBoolean(this.settings.pinBanner, false);
           await this.saveSettings();
-          new Notice(`Cinematic Covers: pinBanner = ${this.settings.pinBanner ? "ON" : "OFF"}`);
+          new Notice(`Note Banner & Type: pinBanner = ${this.settings.pinBanner ? "ON" : "OFF"}`);
           this.refreshAllViewBanners();
           this.refreshDashboard();
         })
@@ -2048,7 +2048,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
       actions.appendChild(
         mkAction("smile-plus", "Pick note emoji/icon", () => {
           const f = this.getCurrentMarkdownFile();
-          if (!looksLikeMarkdownFile(f)) { new Notice("Cinematic Covers: no active note"); return; }
+          if (!looksLikeMarkdownFile(f)) { new Notice("Note Banner & Type: no active note"); return; }
           new IconPickerModal(this.app, this, f).open();
         })
       );
@@ -2315,7 +2315,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
   async setPageWidth(value) {
     const file = this.getCurrentMarkdownFile();
     if (!looksLikeMarkdownFile(file)) {
-      new Notice("Cinematic Covers: no active note");
+      new Notice("Note Banner & Type: no active note");
       return;
     }
     const key = this.settings.pageWidthField || "width";
@@ -2330,7 +2330,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
   async cyclePageWidth() {
     const file = this.getCurrentMarkdownFile();
     if (!looksLikeMarkdownFile(file)) {
-      new Notice("Cinematic Covers: no active note");
+      new Notice("Note Banner & Type: no active note");
       return;
     }
     const current = this.pageWidthFor(file);
@@ -2564,7 +2564,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
 
       if (!arrayBuffer) {
         console.error("CoverBanner: download missing arrayBuffer", { imageUrl, status, contentType, keys: r ? Object.keys(r) : null });
-        new Notice(`Cinematic Covers: failed to download (status ${status ?? "?"})`);
+        new Notice(`Note Banner & Type: failed to download (status ${status ?? "?"})`);
         return null;
       }
 
@@ -2594,7 +2594,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
       return `[[${destPath}]]`;
     } catch (e) {
       console.error("CoverBanner: downloadImageToVault error", e);
-      new Notice("Cinematic Covers: download error (see console)");
+      new Notice("Note Banner & Type: download error (see console)");
       return null;
     }
   }
@@ -2642,7 +2642,7 @@ class CoverBannerSettingTab extends PluginSettingTab {
   display() {
     const { containerEl } = this;
     containerEl.empty();
-    containerEl.createEl("h2", { text: "Cinematic Covers" });
+    containerEl.createEl("h2", { text: "Note Banner & Type" });
     containerEl.createEl("p", { text: `Version: ${this.plugin.manifest.version}` });
     new Setting(containerEl)
       .setName("Auto-set banner on open")
@@ -2690,7 +2690,7 @@ class CoverBannerSettingTab extends PluginSettingTab {
         t.setValue(!!this.plugin.settings.pinBanner).onChange(async (v) => {
           this.plugin.settings.pinBanner = !!v;
           await this.plugin.saveSettings();
-          new Notice(`Cinematic Covers: pinBanner = ${this.plugin.settings.pinBanner ? "ON" : "OFF"}`);
+          new Notice(`Note Banner & Type: pinBanner = ${this.plugin.settings.pinBanner ? "ON" : "OFF"}`);
           this.plugin.refreshAllViewBanners();
           this.plugin.refreshDashboard();
         })
