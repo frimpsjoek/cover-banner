@@ -872,7 +872,7 @@ class IconPickerModal extends Modal {
 
     // Clear button
     const footer = contentEl.createDiv({ cls: "cb-icon-picker__footer" });
-    const clearBtn = footer.createEl("button", { text: "Clear note icon", cls: "cb-icon-picker__clear" });
+    const clearBtn = footer.createEl("button", { text: "Use default icon", cls: "cb-icon-picker__clear" });
     clearBtn.addEventListener("click", async () => {
       await this.plugin.setFaviconField(this.file, "", { allowEmpty: true });
       this.plugin.requestRefresh();
@@ -1057,45 +1057,27 @@ class CoverBannerDashboardView extends ItemView {
       this.render();
     });
 
-    // note icon: one compact row. Click the icon to pick one; "Default" resets it.
-    const iconRow = el.createDiv({ cls: "cover-banner-dashboard__row cb-note-icon-row" });
-    iconRow.createDiv({ text: "Note icon", cls: "cover-banner-dashboard__label" });
-    const current = this.plugin.getFaviconValueForActive();
-    const defaultIcon = normalizeFieldValue(this.plugin.settings.defaultFavicon) || "📝";
-    const activeFile = () => {
-      const f = this.plugin.getCurrentMarkdownFile();
-      if (!looksLikeMarkdownFile(f)) { new Notice("Note Banner & Type: no active note"); return null; }
-      return f;
-    };
-    const raw = String(current || defaultIcon);
-    const iconBtn = iconRow.createEl("button", { cls: "cb-note-icon-btn", attr: { title: "Choose an icon", "aria-label": "Choose a note icon" } });
-    let src = null;
-    if (/^iconify:|^https?:/i.test(raw) || ICON_IMAGE_EXT_RE.test(raw)) {
-      try { const f = this.plugin.getCurrentMarkdownFile(); src = f ? this.plugin.resolveNoteIconValueToSrc(f, raw) : null; } catch (e) { src = null; }
+    // note icon: sits with the other quick actions and opens the icon picker
+    {
+      const current = this.plugin.getFaviconValueForActive();
+      const defaultIcon = normalizeFieldValue(this.plugin.settings.defaultFavicon) || "📝";
+      const raw = String(current || defaultIcon);
+      const b = actions.createEl("button", { cls: "cover-banner-dashboard__action cb-note-icon-btn", attr: { type: "button", "aria-label": "Note icon", title: current ? "Note icon (click to change)" : "Note icon: using default (click to change)" } });
+      let src = null;
+      if (/^iconify:|^https?:/i.test(raw) || ICON_IMAGE_EXT_RE.test(raw)) {
+        try { const f = this.plugin.getCurrentMarkdownFile(); src = f ? this.plugin.resolveNoteIconValueToSrc(f, raw) : null; } catch (e) { src = null; }
+      }
+      if (src) b.createEl("img", { attr: { src, alt: "" } });
+      else b.setText(/^iconify:/i.test(raw) ? "◎" : raw);
+      if (!current) b.addClass("is-default");
+      b.addEventListener("click", () => {
+        const f = this.plugin.getCurrentMarkdownFile();
+        if (!looksLikeMarkdownFile(f)) { new Notice("Note Banner & Type: no active note"); return; }
+        new IconPickerModal(this.app, this.plugin, f).open();
+      });
     }
-    if (src) iconBtn.createEl("img", { attr: { src, alt: "" } });
-    else iconBtn.setText(/^iconify:/i.test(raw) ? "◎" : raw);
-    if (!current) iconBtn.addClass("is-default");
-    iconBtn.addEventListener("click", () => {
-      const f = activeFile();
-      if (f) new IconPickerModal(this.app, this.plugin, f).open();
-    });
-    const defBtn = iconRow.createEl("button", { text: "Default" });
-    defBtn.disabled = !current;
-    defBtn.addEventListener("click", async () => {
-      const f = activeFile();
-      if (!f) return;
-      await this.plugin.setFaviconField(f, "", { allowEmpty: true });
-      this.plugin.requestRefresh();
-      let done = false;
-      const finish = () => { if (done) return; done = true; this.app.metadataCache.offref(ref); this.render(); };
-      const ref = this.app.metadataCache.on("changed", (file) => { if (file?.path === f.path) finish(); });
-      setTimeout(finish, 1200);
-    });
 
-    // Settings panel
-    el.createEl("hr");
-    el.createEl("h4", { text: "Appearance" });
+    // Settings, grouped: Type, Banner, Note
 
     const addRange = (label, min, max, step, getVal, setVal) => {
       const row = el.createDiv({ cls: "cover-banner-dashboard__row" });
@@ -1113,146 +1095,7 @@ class CoverBannerDashboardView extends ItemView {
       });
     };
 
-    addRange("Height", 120, 520, 10, () => this.plugin.settings.heightPx, async (n) => {
-      this.plugin.settings.heightPx = Math.round(n);
-      await this.plugin.saveSettings();
-    });
-
-    addRange("Dim", 0, 0.8, 0.05, () => this.plugin.settings.dim, async (n) => {
-      this.plugin.settings.dim = Math.max(0, Math.min(1, n));
-      await this.plugin.saveSettings();
-    });
-
-    const cornersRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    cornersRow.createDiv({ text: "Rounded corners", cls: "cover-banner-dashboard__label" });
-    const cornersSelect = cornersRow.createEl("select");
-    for (const [value, label] of Object.entries(BANNER_CORNER_CHOICES)) {
-      const option = cornersRow.ownerDocument.createElement("option");
-      option.value = value;
-      option.text = label;
-      option.selected = (this.plugin.settings.bannerCorners || "all") === value;
-      cornersSelect.appendChild(option);
-    }
-    cornersSelect.addEventListener("change", async () => {
-      this.plugin.settings.bannerCorners = cornersSelect.value;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    addRange("Radius", 0, 40, 1, () => this.plugin.settings.borderRadiusPx, async (n) => {
-      this.plugin.settings.borderRadiusPx = Math.round(n);
-      await this.plugin.saveSettings();
-    });
-
-    const fadeRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    fadeRow.createDiv({ text: "Bottom fade", cls: "cover-banner-dashboard__label" });
-    const fadeToggle = fadeRow.createEl("input", { type: "checkbox" });
-    fadeToggle.checked = !!this.plugin.settings.fadeBottom;
-    fadeToggle.addEventListener("change", async () => {
-      this.plugin.settings.fadeBottom = !!fadeToggle.checked;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    const pinRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    pinRow.createDiv({ text: "Sticky (pin)", cls: "cover-banner-dashboard__label" });
-    const pinToggle = pinRow.createEl("input", { type: "checkbox" });
-    pinToggle.checked = !!this.plugin.settings.pinBanner;
-    pinToggle.addEventListener("change", async () => {
-      this.plugin.settings.pinBanner = !!pinToggle.checked;
-      await this.plugin.saveSettings();
-      new Notice(`Note Banner & Type: pinBanner = ${this.plugin.settings.pinBanner ? "ON" : "OFF"}`);
-      this.plugin.refreshAllViewBanners();
-      this.plugin.refreshDashboard();
-    });
-
-    const dragRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    dragRow.createDiv({ text: "Drag to reposition", cls: "cover-banner-dashboard__label" });
-    const dragToggle = dragRow.createEl("input", { type: "checkbox" });
-    dragToggle.checked = !!this.plugin.settings.dragToReposition;
-    dragToggle.addEventListener("change", async () => {
-      this.plugin.settings.dragToReposition = !!dragToggle.checked;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    const parRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    parRow.createDiv({ text: "Parallax", cls: "cover-banner-dashboard__label" });
-    const parToggle = parRow.createEl("input", { type: "checkbox" });
-    parToggle.checked = !!this.plugin.settings.parallaxEnabled;
-    parToggle.addEventListener("change", async () => {
-      this.plugin.settings.parallaxEnabled = !!parToggle.checked;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    addRange("Parallax strength", 0, 1, 0.05, () => this.plugin.settings.parallaxStrength ?? 0.35, async (n) => {
-      this.plugin.settings.parallaxStrength = Math.max(0, Math.min(1, n));
-      await this.plugin.saveSettings();
-    });
-
-    const btnRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    btnRow.createDiv({ text: "Banner buttons", cls: "cover-banner-dashboard__label" });
-    const btnToggle = btnRow.createEl("input", { type: "checkbox" });
-    btnToggle.checked = !!this.plugin.settings.showBannerButtons;
-    btnToggle.addEventListener("change", async () => {
-      this.plugin.settings.showBannerButtons = !!btnToggle.checked;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    const propertiesRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    propertiesRow.createDiv({ text: "Hide properties", cls: "cover-banner-dashboard__label" });
-    const propertiesToggle = propertiesRow.createEl("input", { type: "checkbox" });
-    propertiesToggle.checked = !!this.plugin.settings.hideProperties;
-    propertiesToggle.addEventListener("change", async () => {
-      this.plugin.settings.hideProperties = !!propertiesToggle.checked;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    const titleRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    titleRow.createDiv({ text: "Hide title", cls: "cover-banner-dashboard__label" });
-    const titleToggle = titleRow.createEl("input", { type: "checkbox" });
-    titleToggle.checked = !!this.plugin.settings.hideTitle;
-    titleToggle.addEventListener("change", async () => {
-      this.plugin.settings.hideTitle = !!titleToggle.checked;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    const markdownRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    markdownRow.createDiv({ text: "Enhanced Markdown", cls: "cover-banner-dashboard__label" });
-    const markdownToggle = markdownRow.createEl("input", { type: "checkbox" });
-    markdownToggle.checked = !!this.plugin.settings.enhancedMarkdown;
-    markdownToggle.addEventListener("change", async () => {
-      this.plugin.settings.enhancedMarkdown = !!markdownToggle.checked;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    const chatRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    chatRow.createDiv({ text: "AI chat formatting", cls: "cover-banner-dashboard__label" });
-    const chatToggle = chatRow.createEl("input", { type: "checkbox" });
-    chatToggle.checked = !!this.plugin.settings.formatAiChats;
-    chatToggle.addEventListener("change", async () => {
-      this.plugin.settings.formatAiChats = !!chatToggle.checked;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    for (const [key, label] of [["chatCollapseTools", "Collapse tool calls and output"], ["chatHideThinking", "Hide thinking blocks"]]) {
-      const row = el.createDiv({ cls: "cover-banner-dashboard__row" });
-      row.createDiv({ text: label, cls: "cover-banner-dashboard__label" });
-      const toggle = row.createEl("input", { type: "checkbox" });
-      toggle.checked = !!this.plugin.settings[key];
-      toggle.addEventListener("change", async () => {
-        this.plugin.settings[key] = !!toggle.checked;
-        await this.plugin.saveSettings();
-        this.plugin.requestRefresh();
-      });
-    }
-
+    el.createEl("h4", { text: "Type", cls: "cover-banner-dashboard__section" });
     const fontRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
     fontRow.createDiv({ text: "Content font", cls: "cover-banner-dashboard__label" });
     const fontSelect = fontRow.createEl("select");
@@ -1330,6 +1173,17 @@ class CoverBannerDashboardView extends ItemView {
     });
     el.createDiv({ cls: "cover-banner-dashboard__hint", text: "Default for all notes. Give a note its own width with the ↔ banner button or a `width: narrow | wide | full` property." });
 
+    el.createEl("h4", { text: "Banner", cls: "cover-banner-dashboard__section" });
+    addRange("Height", 120, 520, 10, () => this.plugin.settings.heightPx, async (n) => {
+      this.plugin.settings.heightPx = Math.round(n);
+      await this.plugin.saveSettings();
+    });
+
+    addRange("Dim", 0, 0.8, 0.05, () => this.plugin.settings.dim, async (n) => {
+      this.plugin.settings.dim = Math.max(0, Math.min(1, n));
+      await this.plugin.saveSettings();
+    });
+
     const fitRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
     fitRow.createDiv({ text: "Fit", cls: "cover-banner-dashboard__label" });
     const fit = fitRow.createEl("select");
@@ -1345,6 +1199,137 @@ class CoverBannerDashboardView extends ItemView {
       await this.plugin.saveSettings();
       this.plugin.requestRefresh();
     });
+
+    const cornersRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
+    cornersRow.createDiv({ text: "Rounded corners", cls: "cover-banner-dashboard__label" });
+    const cornersSelect = cornersRow.createEl("select");
+    for (const [value, label] of Object.entries(BANNER_CORNER_CHOICES)) {
+      const option = cornersRow.ownerDocument.createElement("option");
+      option.value = value;
+      option.text = label;
+      option.selected = (this.plugin.settings.bannerCorners || "all") === value;
+      cornersSelect.appendChild(option);
+    }
+    cornersSelect.addEventListener("change", async () => {
+      this.plugin.settings.bannerCorners = cornersSelect.value;
+      await this.plugin.saveSettings();
+      this.plugin.requestRefresh();
+    });
+
+    addRange("Radius", 0, 40, 1, () => this.plugin.settings.borderRadiusPx, async (n) => {
+      this.plugin.settings.borderRadiusPx = Math.round(n);
+      await this.plugin.saveSettings();
+    });
+
+    const fadeRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
+    fadeRow.createDiv({ text: "Bottom fade", cls: "cover-banner-dashboard__label" });
+    const fadeToggle = fadeRow.createEl("input", { type: "checkbox" });
+    fadeToggle.checked = !!this.plugin.settings.fadeBottom;
+    fadeToggle.addEventListener("change", async () => {
+      this.plugin.settings.fadeBottom = !!fadeToggle.checked;
+      await this.plugin.saveSettings();
+      this.plugin.requestRefresh();
+    });
+
+    const parRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
+    parRow.createDiv({ text: "Parallax", cls: "cover-banner-dashboard__label" });
+    const parToggle = parRow.createEl("input", { type: "checkbox" });
+    parToggle.checked = !!this.plugin.settings.parallaxEnabled;
+    parToggle.addEventListener("change", async () => {
+      this.plugin.settings.parallaxEnabled = !!parToggle.checked;
+      await this.plugin.saveSettings();
+      this.plugin.requestRefresh();
+    });
+
+    addRange("Parallax strength", 0, 1, 0.05, () => this.plugin.settings.parallaxStrength ?? 0.35, async (n) => {
+      this.plugin.settings.parallaxStrength = Math.max(0, Math.min(1, n));
+      await this.plugin.saveSettings();
+    });
+
+    const dragRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
+    dragRow.createDiv({ text: "Drag to reposition", cls: "cover-banner-dashboard__label" });
+    const dragToggle = dragRow.createEl("input", { type: "checkbox" });
+    dragToggle.checked = !!this.plugin.settings.dragToReposition;
+    dragToggle.addEventListener("change", async () => {
+      this.plugin.settings.dragToReposition = !!dragToggle.checked;
+      await this.plugin.saveSettings();
+      this.plugin.requestRefresh();
+    });
+
+    const pinRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
+    pinRow.createDiv({ text: "Sticky (pin)", cls: "cover-banner-dashboard__label" });
+    const pinToggle = pinRow.createEl("input", { type: "checkbox" });
+    pinToggle.checked = !!this.plugin.settings.pinBanner;
+    pinToggle.addEventListener("change", async () => {
+      this.plugin.settings.pinBanner = !!pinToggle.checked;
+      await this.plugin.saveSettings();
+      new Notice(`Note Banner & Type: pinBanner = ${this.plugin.settings.pinBanner ? "ON" : "OFF"}`);
+      this.plugin.refreshAllViewBanners();
+      this.plugin.refreshDashboard();
+    });
+
+    const btnRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
+    btnRow.createDiv({ text: "Banner buttons", cls: "cover-banner-dashboard__label" });
+    const btnToggle = btnRow.createEl("input", { type: "checkbox" });
+    btnToggle.checked = !!this.plugin.settings.showBannerButtons;
+    btnToggle.addEventListener("change", async () => {
+      this.plugin.settings.showBannerButtons = !!btnToggle.checked;
+      await this.plugin.saveSettings();
+      this.plugin.requestRefresh();
+    });
+
+    el.createEl("h4", { text: "Note", cls: "cover-banner-dashboard__section" });
+    const propertiesRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
+    propertiesRow.createDiv({ text: "Hide properties", cls: "cover-banner-dashboard__label" });
+    const propertiesToggle = propertiesRow.createEl("input", { type: "checkbox" });
+    propertiesToggle.checked = !!this.plugin.settings.hideProperties;
+    propertiesToggle.addEventListener("change", async () => {
+      this.plugin.settings.hideProperties = !!propertiesToggle.checked;
+      await this.plugin.saveSettings();
+      this.plugin.requestRefresh();
+    });
+
+    const titleRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
+    titleRow.createDiv({ text: "Hide title", cls: "cover-banner-dashboard__label" });
+    const titleToggle = titleRow.createEl("input", { type: "checkbox" });
+    titleToggle.checked = !!this.plugin.settings.hideTitle;
+    titleToggle.addEventListener("change", async () => {
+      this.plugin.settings.hideTitle = !!titleToggle.checked;
+      await this.plugin.saveSettings();
+      this.plugin.requestRefresh();
+    });
+
+    const markdownRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
+    markdownRow.createDiv({ text: "Enhanced Markdown", cls: "cover-banner-dashboard__label" });
+    const markdownToggle = markdownRow.createEl("input", { type: "checkbox" });
+    markdownToggle.checked = !!this.plugin.settings.enhancedMarkdown;
+    markdownToggle.addEventListener("change", async () => {
+      this.plugin.settings.enhancedMarkdown = !!markdownToggle.checked;
+      await this.plugin.saveSettings();
+      this.plugin.requestRefresh();
+    });
+
+    const chatRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
+    chatRow.createDiv({ text: "AI chat formatting", cls: "cover-banner-dashboard__label" });
+    const chatToggle = chatRow.createEl("input", { type: "checkbox" });
+    chatToggle.checked = !!this.plugin.settings.formatAiChats;
+    chatToggle.addEventListener("change", async () => {
+      this.plugin.settings.formatAiChats = !!chatToggle.checked;
+      await this.plugin.saveSettings();
+      this.plugin.requestRefresh();
+    });
+
+    for (const [key, label] of [["chatCollapseTools", "Collapse tool calls and output"], ["chatHideThinking", "Hide thinking blocks"]]) {
+      const row = el.createDiv({ cls: "cover-banner-dashboard__row" });
+      row.createDiv({ text: label, cls: "cover-banner-dashboard__label" });
+      const toggle = row.createEl("input", { type: "checkbox" });
+      toggle.checked = !!this.plugin.settings[key];
+      toggle.addEventListener("change", async () => {
+        this.plugin.settings[key] = !!toggle.checked;
+        await this.plugin.saveSettings();
+        this.plugin.requestRefresh();
+      });
+    }
 
     el.createEl("h4", { text: "Defaults" });
     const defRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
