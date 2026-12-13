@@ -197,6 +197,11 @@ async function optimizeBannerDownload(buffer, contentType) {
   }
 }
 
+function normalizeFadeSize(value) {
+  const n = Math.round(Number(value));
+  return Number.isFinite(n) ? Math.max(10, Math.min(100, n)) : 78;
+}
+
 function normalizeFontSize(value) {
   const size = Number(value);
   return Number.isFinite(size) ? Math.min(32, Math.max(12, Math.round(size))) : 16;
@@ -443,6 +448,7 @@ const DEFAULT_SETTINGS = {
   heightPx: 300,
   dim: 0.18,
   fadeBottom: true,
+  fadeSize: 78,
   borderRadiusPx: 18,
   bannerCorners: "all",
   objectFit: "cover", // cover|contain|fill|scale-down|none
@@ -1247,6 +1253,11 @@ class CoverBannerDashboardView extends ItemView {
       this.plugin.requestRefresh();
     });
 
+    addRange("Fade height (%)", 10, 100, 1, () => normalizeFadeSize(this.plugin.settings.fadeSize), async (n) => {
+      this.plugin.settings.fadeSize = normalizeFadeSize(n);
+      await this.plugin.saveSettings();
+    });
+
     const parRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
     parRow.createDiv({ text: "Parallax", cls: "cover-banner-dashboard__label" });
     const parToggle = parRow.createEl("input", { type: "checkbox" });
@@ -2004,7 +2015,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
     const src = this.resolveBannerValueToSrc(file, rawValue);
     // Reading view and Live Preview scroll separately, so each needs its own reserved space.
     const renderKey = JSON.stringify([file.path, src, bannerFocus(fm), view.getMode?.(), this.getFaviconValueFromFrontmatter(fm), pageWidth,
-      ...["heightPx", "dim", "borderRadiusPx", "bannerCorners", "hideProperties", "objectFit", "fadeBottom", "pinBanner",
+      ...["heightPx", "dim", "borderRadiusPx", "bannerCorners", "hideProperties", "objectFit", "fadeBottom", "fadeSize", "pinBanner",
         "showBannerButtons", "parallaxEnabled", "parallaxStrength", "defaultFavicon"].map(key => this.settings[key])]);
     viewContent.querySelectorAll(".cover-banner__properties-hidden").forEach(el => {
       el.classList.toggle("cover-banner__properties-hidden", !!this.settings.hideProperties);
@@ -2048,6 +2059,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
     banner.style.setProperty("--cover-banner-radius", bannerRadius(this.settings.bannerCorners, this.settings.borderRadiusPx));
     banner.style.setProperty("--cover-banner-fit", this.settings.objectFit || "cover");
     banner.toggleAttribute("data-fade", !!this.settings.fadeBottom);
+    banner.style.setProperty("--cover-banner-fade-size", `${normalizeFadeSize(this.settings.fadeSize)}%`);
     banner.classList.toggle("cover-banner--pinned", isPinned);
     if (isPinned) {
       banner.style.setProperty("position", "sticky");
@@ -2820,6 +2832,21 @@ class CoverBannerSettingTab extends PluginSettingTab {
           await this.plugin.saveSettings();
           this.plugin.requestRefresh();
         })
+      );
+
+    new Setting(containerEl)
+      .setName("Fade height")
+      .setDesc("How far up the banner the bottom fade starts, as a percentage of its height.")
+      .addSlider((s) =>
+        s
+          .setLimits(10, 100, 1)
+          .setValue(normalizeFadeSize(this.plugin.settings.fadeSize))
+          .setDynamicTooltip()
+          .onChange(async (v) => {
+            this.plugin.settings.fadeSize = normalizeFadeSize(v);
+            await this.plugin.saveSettings();
+            this.plugin.requestRefresh();
+          })
       );
 
     new Setting(containerEl)
