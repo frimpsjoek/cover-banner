@@ -2,22 +2,24 @@
 // visible default if the default photo cannot load.
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 const js = fs.readFileSync('main.js', 'utf8');
+globalThis.atob = globalThis.atob || ((s) => Buffer.from(s, 'base64').toString('binary'));
 const obsidian = {Plugin: class {}, PluginSettingTab: class {}, Modal: class {}, ItemView: class {}, Notice: class {}};
-const ctx = {module: {exports: {}}, require: () => obsidian, URL};
+const ctx = {module: {exports: {}}, require: () => obsidian, URL, atob: globalThis.atob};
 vm.createContext(ctx);
 vm.runInContext(js, ctx);
 
 const covers = vm.runInContext('BUILTIN_COVERS', ctx);
-assert.ok(covers.length >= 18, 'expected a gallery of covers');
+assert.ok(covers.length >= 12, 'expected a gallery of covers');
 assert.ok(covers.filter(c => c.group === 'nature').length >= 6 && covers.filter(c => c.group === 'abstract').length >= 6, 'expected 6+ nature and 6+ abstract covers');
 assert.equal(new Set(covers.map(c => c.id)).size, covers.length, 'cover ids must be unique');
 for (const c of covers) {
-  assert.match(c.svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"[^>]*viewBox="0 0 1600 600"/, c.id);
-  assert.ok(!/https?:\/\/(?!www\.w3\.org)/.test(c.svg), `${c.id} must not load anything from the network`);
-  assert.ok(c.svg.endsWith('</svg>'), c.id);
+  const bytes = Buffer.from(c.webp, 'base64');
+  assert.equal(bytes.subarray(0, 4).toString(), 'RIFF', `${c.id} must be a WebP`);
+  assert.equal(bytes.subarray(8, 12).toString(), 'WEBP', c.id);
+  assert.ok(bytes.length < 200000, `${c.id} is ${bytes.length} bytes`);
 }
 ctx.cover = covers[0];
-assert.match(vm.runInContext('svgDataUri(cover.svg)', ctx), /^data:image\/svg\+xml,%3Csvg/);
+assert.match(vm.runInContext('coverDataUri(cover)', ctx), /^data:image\/webp;base64,UklGR/);
 
 // The picker offers covers before the search that needs a key, and a missing key is
 // explained in place instead of through an error toast.
@@ -35,12 +37,12 @@ assert.match(js, /if \(!this\.getBannerValueFromFrontmatter\(fm\)\) img\.addEven
   p.app = {vault: {getAbstractFileByPath: () => null, createFolder: async () => {}, adapter: {
     exists: async path => files.has(path),
     mkdir: async () => {},
-    write: async (path, data) => { files.add(path); writes.push([path, data]); },
+    writeBinary: async (path, data) => { files.add(path); writes.push([path, data]); },
   }}};
   p.settings = {bannerFolder: 'banners'};
   const first = await p.writeBuiltinCover(covers[1]);
-  assert.equal(first, `banners/builtin-${covers[1].id}.svg`);
-  assert.equal(writes[0][1], covers[1].svg);
+  assert.equal(first, `banners/builtin-${covers[1].id}.webp`);
+  assert.equal(Buffer.from(writes[0][1]).toString('base64'), covers[1].webp);
   await p.writeBuiltinCover(covers[1]);
   assert.equal(writes.length, 1, 'an existing cover file must not be rewritten');
   console.log('PASS: gallery offline and well formed, picker works with no key, default fallback, cover file written once');

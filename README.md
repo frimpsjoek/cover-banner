@@ -253,3 +253,8 @@ width: full   # narrow | wide | full
 ```
 
 Choosing the default width removes the property again.
+
+
+## Built-in covers
+
+The cover picker includes 12 bundled photographs (6 nature, 6 abstract) that work offline. They come from [Pexels](https://www.pexels.com/license/) and are free to use without attribution.
