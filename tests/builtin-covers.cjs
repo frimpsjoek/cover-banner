@@ -8,7 +8,8 @@ vm.createContext(ctx);
 vm.runInContext(js, ctx);
 
 const covers = vm.runInContext('BUILTIN_COVERS', ctx);
-assert.ok(covers.length >= 6, 'expected a gallery of covers');
+assert.ok(covers.length >= 18, 'expected a gallery of covers');
+assert.ok(covers.filter(c => c.group === 'nature').length >= 6 && covers.filter(c => c.group === 'abstract').length >= 6, 'expected 6+ nature and 6+ abstract covers');
 assert.equal(new Set(covers.map(c => c.id)).size, covers.length, 'cover ids must be unique');
 for (const c of covers) {
   assert.match(c.svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"[^>]*viewBox="0 0 1600 600"/, c.id);

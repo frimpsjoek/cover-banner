@@ -987,3 +987,5 @@
 .cb-note-icon-btn { font-size: 20px; line-height: 1; }
 .cb-note-icon-btn.is-default { opacity: 0.55; }
 .cb-note-icon-btn img { max-width: 22px; max-height: 22px; object-fit: contain; }
+
+.cover-banner-picker__group { margin: 12px 0 6px; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
