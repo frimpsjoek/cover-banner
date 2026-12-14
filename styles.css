@@ -1045,3 +1045,14 @@ body.cb-tab-switching .menu.bases-toolbar-views-menu { opacity: 0; pointer-event
 .cb-quick-new__btn.is-project { --c: #fb923c; }
 .cb-quick-new__btn.is-goal { --c: #f472b6; }
 .cb-quick-new__btn.is-agent { --c: #a78bfa; }
+
+/* Bulk select on embedded Bases tables */
+.bases-embed > .cb-select-toggle { float: right; margin: 0 0 4px 8px; padding: 2px 12px; font-size: 0.8em; color: var(--text-muted); background: transparent; border: 1px solid var(--background-modifier-border); border-radius: 999px; box-shadow: none; cursor: pointer; }
+.bases-embed > .cb-select-toggle:hover { color: var(--text-normal); }
+.bases-embed.cb-selecting > .cb-select-toggle { color: var(--text-on-accent); background: var(--interactive-accent); border-color: transparent; }
+.cb-select-box { margin: 0 8px 0 0; vertical-align: middle; cursor: pointer; }
+.cb-select-bar { position: sticky; bottom: 8px; z-index: 5; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; padding: 6px 10px; background: var(--background-secondary); border: 1px solid var(--background-modifier-border); border-radius: 10px; box-shadow: var(--shadow-s); }
+.cb-select-bar__count { margin-right: auto; font-size: var(--font-ui-small); color: var(--text-muted); font-weight: 600; }
+.cb-select-bar.has-selection .cb-select-bar__count { color: var(--text-normal); }
+.cb-select-bar__btn { padding: 3px 12px; font-size: var(--font-ui-small); border-radius: 999px; box-shadow: none; }
+.cb-select-bar__btn.is-danger { color: var(--text-error); }

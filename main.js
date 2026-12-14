@@ -17,6 +17,7 @@ const {
   Notice,
   requestUrl,
   Modal,
+  FuzzySuggestModal,
   Menu,
   TextComponent,
   debounce,
@@ -479,6 +480,7 @@ const DEFAULT_SETTINGS = {
   chatHideThinking: true,
   basesShowMore: true,
   basesViewTabs: true,
+  basesBulkSelect: true,
 
   // defaults
   // defaultBanner can be a wikilink [[...]] or path or url
@@ -691,6 +693,52 @@ const QUICK_NEW = {
   idea: { label: "Content idea", icon: "lightbulb", folder: "Idea Base", template: "Templates/Content Idea.md", body: "---\ntype: idea\ntags: [idea-base]\n---\n\n" },
   agent: { label: "Agent task", icon: "bot", folder: "Inbox", template: "Templates/Agent Task.md", body: "---\ntype: agent-task\nstatus: new\nagent: any\n---\n\n" }
 };
+
+class FolderPickModal extends FuzzySuggestModal {
+  constructor(app, onPick) {
+    super(app);
+    this.onPick = onPick;
+    this.setPlaceholder("Move to folder…");
+  }
+  getItems() { return this.app.vault.getAllFolders(true); }
+  getItemText(f) { return f.path || "/"; }
+  onChooseItem(f) { this.onPick(f); }
+}
+
+class BulkSetModal extends Modal {
+  constructor(app, count, onSubmit) {
+    super(app);
+    this.count = count;
+    this.onSubmit = onSubmit;
+  }
+  onOpen() {
+    this.contentEl.empty();
+    this.contentEl.createEl("h3", { text: `Set a property on ${this.count} note${this.count === 1 ? "" : "s"}` });
+    const key = new TextComponent(this.contentEl); key.setPlaceholder("Property (e.g. status)"); key.setValue("status");
+    const val = new TextComponent(this.contentEl); val.setPlaceholder("Value (e.g. done)");
+    for (const c of [key, val]) { c.inputEl.style.width = "100%"; c.inputEl.style.marginBottom = "8px"; }
+    const go = () => { const k = key.getValue().trim(); if (!k) return; this.close(); this.onSubmit(k, val.getValue().trim()); };
+    val.inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+    this.contentEl.createDiv({ cls: "modal-button-container" }).createEl("button", { text: "Apply", cls: "mod-cta" }).addEventListener("click", go);
+    setTimeout(() => val.inputEl.focus(), 30);
+  }
+}
+
+class BulkConfirmModal extends Modal {
+  constructor(app, text, onYes) {
+    super(app);
+    this.text = text;
+    this.onYes = onYes;
+  }
+  onOpen() {
+    this.contentEl.empty();
+    this.contentEl.createEl("h3", { text: "Are you sure?" });
+    this.contentEl.createEl("p", { text: this.text });
+    const row = this.contentEl.createDiv({ cls: "modal-button-container" });
+    row.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
+    row.createEl("button", { text: "Move to trash", cls: "mod-warning" }).addEventListener("click", () => { this.close(); this.onYes(); });
+  }
+}
 
 class QuickNewModal extends Modal {
   constructor(app, kind) {
@@ -1404,7 +1452,7 @@ class CoverBannerDashboardView extends ItemView {
       this.plugin.requestRefresh();
     });
 
-    for (const [key, label] of [["chatCollapseTools", "Collapse tool calls and output"], ["chatHideThinking", "Hide thinking blocks"], ["basesShowMore", "Show more on long tables"], ["basesViewTabs", "View tabs on embedded tables"]]) {
+    for (const [key, label] of [["chatCollapseTools", "Collapse tool calls and output"], ["chatHideThinking", "Hide thinking blocks"], ["basesShowMore", "Show more on long tables"], ["basesViewTabs", "View tabs on embedded tables"], ["basesBulkSelect", "Bulk select on embedded tables"]]) {
       const row = el.createDiv({ cls: "cover-banner-dashboard__row" });
       row.createDiv({ text: label, cls: "cover-banner-dashboard__label" });
       const toggle = row.createEl("input", { type: "checkbox" });
@@ -1454,6 +1502,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
       "chatHideThinking",
       "basesShowMore",
       "basesViewTabs",
+      "basesBulkSelect",
       "fadeBottom",
       "autoSetEnabled",
       "autoSetOnOpen"
@@ -1837,6 +1886,122 @@ module.exports = class CoverBannerPlugin extends Plugin {
     }
   }
 
+  clearBasesSelect(root) {
+    root.querySelectorAll(".cb-select-toggle, .cb-select-bar, .cb-select-box").forEach((n) => n.remove());
+    root.querySelectorAll(".bases-embed.cb-selecting").forEach((e) => { e.classList.remove("cb-selecting"); delete e._cbSel; });
+  }
+
+  bulkSelectedFiles(embed) {
+    const files = [];
+    for (const p of embed._cbSel || []) {
+      const f = this.app.vault.getAbstractFileByPath(p);
+      if (f && f.extension) files.push(f);
+    }
+    return files;
+  }
+
+  // Bulk select: a Select toggle per embedded table adds row checkboxes and an action bar
+  // (move, set property, delete) that works on the notes behind the selected rows.
+  decorateBasesSelect(root) {
+    if (!this.settings.basesBulkSelect) { this.clearBasesSelect(root); return; }
+    root.querySelectorAll(".bases-embed").forEach((embed) => {
+      const view = embed.querySelector(".bases-view[data-view-type=\"table\"]");
+      let toggle = embed.querySelector(":scope > .cb-select-toggle");
+      if (!view) { toggle?.remove(); return; }
+      if (!toggle) {
+        toggle = embed.createEl("button", { text: "Select", cls: "cb-select-toggle", attr: { type: "button" } });
+        embed.prepend(toggle);
+        toggle.addEventListener("click", (ev) => {
+          ev.preventDefault(); ev.stopPropagation();
+          const on = !embed.classList.contains("cb-selecting");
+          embed.classList.toggle("cb-selecting", on);
+          embed._cbSel = new Set();
+          toggle.setText(on ? "Done" : "Select");
+          this.decorateBasesSelect(root);
+        });
+      }
+      const on = embed.classList.contains("cb-selecting");
+      if (!embed._cbSel) embed._cbSel = new Set();
+      if (!on) {
+        embed.querySelectorAll(".cb-select-box").forEach((n) => n.remove());
+        embed.querySelector(":scope > .cb-select-bar")?.remove();
+        return;
+      }
+      embed.querySelectorAll(".bases-tbody .bases-tr, .bases-view .bases-tr").forEach((tr) => {
+        const link = tr.querySelector(".bases-td .internal-link[data-href]");
+        const cell = tr.querySelector(".bases-td");
+        if (!link || !cell) return;
+        const path = link.getAttribute("data-href");
+        let box = cell.querySelector(".cb-select-box");
+        if (!box) {
+          box = createEl("input", { cls: "cb-select-box", attr: { type: "checkbox" } });
+          cell.prepend(box);
+          box.addEventListener("click", (ev) => ev.stopPropagation());
+          box.addEventListener("change", () => {
+            if (box.checked) embed._cbSel.add(box.dataset.path); else embed._cbSel.delete(box.dataset.path);
+            this.updateBulkBar(embed);
+          });
+        }
+        box.dataset.path = path;
+        box.checked = embed._cbSel.has(path);
+      });
+      this.updateBulkBar(embed);
+    });
+    if (!root.dataset.cbSelectObs && typeof MutationObserver !== "undefined") {
+      root.dataset.cbSelectObs = "1";
+      let timer = null;
+      new MutationObserver((muts) => {
+        if (muts.every((m) => m.target.closest && m.target.closest(".cb-select-bar"))) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => { if (root.isConnected) this.decorateBasesSelect(root); }, 250);
+      }).observe(root, { childList: true, subtree: true });
+    }
+  }
+
+  updateBulkBar(embed) {
+    let bar = embed.querySelector(":scope > .cb-select-bar");
+    if (!bar) {
+      bar = embed.createDiv({ cls: "cb-select-bar" });
+      const label = bar.createSpan({ cls: "cb-select-bar__count" });
+      const mk = (text, cls, fn) => bar.createEl("button", { text, cls: `cb-select-bar__btn ${cls || ""}`, attr: { type: "button" } }).addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); fn(); });
+      const refresh = () => { this.decorateBasesSelect(embed.closest(".workspace-leaf-content") || embed); };
+      mk("Select all", "", () => {
+        embed.querySelectorAll(".cb-select-box").forEach((b) => { b.checked = true; embed._cbSel.add(b.dataset.path); });
+        this.updateBulkBar(embed);
+      });
+      mk("Clear", "", () => { embed._cbSel.clear(); embed.querySelectorAll(".cb-select-box").forEach((b) => { b.checked = false; }); this.updateBulkBar(embed); });
+      mk("Move", "", () => {
+        const files = this.bulkSelectedFiles(embed);
+        if (!files.length) return;
+        new FolderPickModal(this.app, async (folder) => {
+          for (const f of files) await this.app.fileManager.renameFile(f, `${folder.path ? folder.path + "/" : ""}${f.name}`);
+          new Notice(`Moved ${files.length} note${files.length === 1 ? "" : "s"} to ${folder.path || "/"}`);
+          embed._cbSel.clear(); setTimeout(refresh, 600);
+        }).open();
+      });
+      mk("Set property", "", () => {
+        const files = this.bulkSelectedFiles(embed);
+        if (!files.length) return;
+        new BulkSetModal(this.app, files.length, async (key, value) => {
+          for (const f of files) await this.app.fileManager.processFrontMatter(f, (fm) => { fm[key] = value; });
+          new Notice(`Set ${key} on ${files.length} note${files.length === 1 ? "" : "s"}`);
+        }).open();
+      });
+      mk("Delete", "is-danger", () => {
+        const files = this.bulkSelectedFiles(embed);
+        if (!files.length) return;
+        new BulkConfirmModal(this.app, `Move ${files.length} note${files.length === 1 ? "" : "s"} to the trash?`, async () => {
+          for (const f of files) await this.app.vault.trash(f, true);
+          new Notice(`Moved ${files.length} note${files.length === 1 ? "" : "s"} to the trash`);
+          embed._cbSel.clear(); setTimeout(refresh, 600);
+        }).open();
+      });
+    }
+    const n = (embed._cbSel || new Set()).size;
+    bar.querySelector(".cb-select-bar__count").setText(`${n} selected`);
+    bar.classList.toggle("has-selection", n > 0);
+  }
+
   clearBasesTables(root) {
     root.querySelectorAll(".cb-bases-more").forEach((b) => b.remove());
     root.querySelectorAll(".bases-view[data-cb-more]").forEach((v) => {
@@ -2193,6 +2358,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
     if (this.settings.enhancedMarkdown) this.decorateShellBlocks(root);
     this.decorateBasesTables(root);
     this.decorateBasesTabs(root);
+    this.decorateBasesSelect(root);
     if (this.settings.enhancedMarkdown && this.settings.formatAiChats) {
       this.decorateAiChatBlocks(root);
       this.decorateChatTurns(root, file);
@@ -3141,6 +3307,17 @@ class CoverBannerSettingTab extends PluginSettingTab {
       .addToggle((t) =>
         t.setValue(!!this.plugin.settings.chatCollapseTools).onChange(async (v) => {
           this.plugin.settings.chatCollapseTools = !!v;
+          await this.plugin.saveSettings();
+          this.plugin.requestRefresh();
+        })
+      );
+
+    new Setting(containerEl)
+      .setName("Bulk select on embedded tables")
+      .setDesc("Add a Select button to embedded Bases tables for choosing several rows and moving, editing or deleting them at once.")
+      .addToggle((t) =>
+        t.setValue(!!this.plugin.settings.basesBulkSelect).onChange(async (v) => {
+          this.plugin.settings.basesBulkSelect = !!v;
           await this.plugin.saveSettings();
           this.plugin.requestRefresh();
         })

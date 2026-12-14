@@ -1,6 +1,6 @@
 // Shell tokenizer: real commands from notes, whose names no fixed keyword list can know.
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
-const obsidian = {Plugin: class {}, PluginSettingTab: class {}, Modal: class {}, ItemView: class {}, Notice: class {}};
+const obsidian = {Plugin: class {}, PluginSettingTab: class {}, Modal: class {}, FuzzySuggestModal: class {}, ItemView: class {}, Notice: class {}};
 const ctx = {module: {exports: {}}, require: () => obsidian, URL};
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync('main.js', 'utf8'), ctx);

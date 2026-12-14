@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const obsidian={Plugin:class{},PluginSettingTab:class{},Modal:class{},ItemView:class{}};
+const obsidian={Plugin:class{},PluginSettingTab:class{},Modal:class{},FuzzySuggestModal:class{},ItemView:class{}};
 const ctx={module:{exports:{}},require:()=>obsidian,Blob};vm.createContext(ctx);
 vm.runInContext(fs.readFileSync('main.js','utf8'),ctx);
 const input=new ArrayBuffer(1000);ctx.input=input;

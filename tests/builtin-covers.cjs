@@ -3,7 +3,7 @@
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 const js = fs.readFileSync('main.js', 'utf8');
 globalThis.atob = globalThis.atob || ((s) => Buffer.from(s, 'base64').toString('binary'));
-const obsidian = {Plugin: class {}, PluginSettingTab: class {}, Modal: class {}, ItemView: class {}, Notice: class {}};
+const obsidian = {Plugin: class {}, PluginSettingTab: class {}, Modal: class {}, FuzzySuggestModal: class {}, ItemView: class {}, Notice: class {}};
 const ctx = {module: {exports: {}}, require: () => obsidian, URL, atob: globalThis.atob};
 vm.createContext(ctx);
 vm.runInContext(js, ctx);

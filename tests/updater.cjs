@@ -11,7 +11,7 @@ async function scenario({version='0.6.0', fail=false, missing=false, incompatibl
   const manifest={id:'cover-banner',version,minAppVersion: incompatible?'9.0.0':'1.4.0'};
   const prefix='https://github.com/frimpsjoek/cover-banner/releases/download/test/';
   const release={tag_name:version,assets:names.filter(n=>!missing||n!=='styles.css').map(name=>({name,browser_download_url:prefix+name}))};
-  const obsidian={Plugin:class{},PluginSettingTab:class{},Modal:class{},ItemView:class{},apiVersion:'1.8.0',Notice:class{constructor(m){notices.push(m)}},requestUrl:async({url})=>url.endsWith('/latest')?{json:release}:{text:url.endsWith('manifest.json')?JSON.stringify(manifest):`new ${url.split('/').pop()}`}};
+  const obsidian={Plugin:class{},PluginSettingTab:class{},Modal:class{},FuzzySuggestModal:class{},ItemView:class{},apiVersion:'1.8.0',Notice:class{constructor(m){notices.push(m)}},requestUrl:async({url})=>url.endsWith('/latest')?{json:release}:{text:url.endsWith('manifest.json')?JSON.stringify(manifest):`new ${url.split('/').pop()}`}};
   const ctx={module:{exports:{}},require:()=>obsidian,console:{error:(...e)=>errors.push(e)}};
   vm.runInNewContext(readFileSync('main.js','utf8'),ctx);
   const p=new ctx.module.exports(); p.manifest={id:'cover-banner',version:'0.5.8',dir};

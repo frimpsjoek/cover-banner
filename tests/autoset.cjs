@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const obsidian={Plugin:class{},PluginSettingTab:class{},Modal:class{},ItemView:class{},Notice:class{}};
+const obsidian={Plugin:class{},PluginSettingTab:class{},Modal:class{},FuzzySuggestModal:class{},ItemView:class{},Notice:class{}};
 const ctx={module:{exports:{}},require:()=>obsidian,URL};vm.createContext(ctx);vm.runInContext(fs.readFileSync('main.js','utf8'),ctx);
 for(const html of [
  '<meta data-extra="x" content="/photo.jpg?a=1&amp;b=2" property="og:image">',
