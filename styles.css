@@ -1069,3 +1069,8 @@ body.cb-tab-switching .menu.bases-toolbar-views-menu { opacity: 0; pointer-event
 .cb-embed-tools > button:hover, .cb-embed-tools > button.is-on { color: var(--text-normal); background: var(--background-modifier-hover); }
 .cb-embed-tools > .cb-select-toggle, .cb-embed-tools > .cb-bases-more { display: inline-block; }
 .bases-embed.cb-selecting .cb-embed-tools > .cb-select-toggle { color: var(--text-on-accent); background: var(--interactive-accent); }
+
+/* Embedded Bases: cap table and kanban height so long lists don't take over the page */
+.bases-embed .bases-view[data-view-type="table"] { max-height: 360px; }
+.bases-embed .bases-kanban-column { height: auto; align-self: flex-start; }
+.bases-embed .bases-kanban-column-content { max-height: 360px; overflow-y: auto; }

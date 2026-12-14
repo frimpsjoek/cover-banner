@@ -1,7 +1,7 @@
 {
   "id": "cover-banner",
   "name": "Note Banner & Type",
-  "version": "0.6.10",
+  "version": "0.7.0",
   "minAppVersion": "1.4.0",
   "description": "Notion-style cover banners and header images, custom fonts and typography, page width, note icons, and cleaner notes. Pick a banner, a font and a layout.",
   "author": "Joseph Frimpong",
