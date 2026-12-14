@@ -17,6 +17,7 @@ const {
   Notice,
   requestUrl,
   Modal,
+  Menu,
   TextComponent,
   debounce,
   ItemView,
@@ -679,6 +680,60 @@ function coerceBoolean(value, fallback = false) {
     if (["false", "0", "no", "off", ""].includes(s)) return false;
   }
   return fallback;
+}
+
+const QUICK_NEW = {
+  task: { label: "Task", icon: "check-square", folder: "Planner/Tasks", template: "Templates/New Task.md", body: "---\ntype: task\nstatus: todo\ndue:\npriority:\nproject:\n---\n\n" },
+  note: { label: "Note", icon: "file-text", folder: "Planner/Notes", template: "Templates/New Note.md", body: "---\ntype: note\n---\n\n" },
+  project: { label: "Project", icon: "folder-kanban", folder: "Planner/Projects", template: "Templates/New Project.md", body: "---\ntype: project\nstatus: active\n---\n\n" },
+  goal: { label: "Goal", icon: "target", folder: "Planner/Goals", template: "Templates/New Goal.md", body: "---\ntype: goal-area\nyear: 2026\ngoal_count: 0\n---\n\n## Goals\n\n## This quarter\n- [ ] \n" },
+  video: { label: "Video idea", icon: "clapperboard", folder: "YouTube/Channels", template: "Templates/Video Idea.md", body: "---\ntype: video\nstatus: idea\ntags: [video-idea]\n---\n\n" },
+  idea: { label: "Content idea", icon: "lightbulb", folder: "Idea Base", template: "Templates/Content Idea.md", body: "---\ntype: idea\ntags: [idea-base]\n---\n\n" },
+  agent: { label: "Agent task", icon: "bot", folder: "Inbox", template: "Templates/Agent Task.md", body: "---\ntype: agent-task\nstatus: new\nagent: any\n---\n\n" }
+};
+
+class QuickNewModal extends Modal {
+  constructor(app, kind) {
+    super(app);
+    this.kind = kind;
+  }
+
+  onOpen() {
+    const spec = QUICK_NEW[this.kind];
+    this.contentEl.empty();
+    this.contentEl.createEl("h3", { text: `New ${spec.label.toLowerCase()}` });
+    const input = new TextComponent(this.contentEl);
+    input.inputEl.style.width = "100%";
+    input.setPlaceholder("Title");
+    const go = async () => {
+      const title = input.getValue().trim();
+      if (!title) return;
+      this.close();
+      await createQuickNew(this.app, this.kind, title);
+    };
+    input.inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+    const row = this.contentEl.createDiv({ cls: "modal-button-container" });
+    row.createEl("button", { text: "Create", cls: "mod-cta" }).addEventListener("click", go);
+    setTimeout(() => input.inputEl.focus(), 30);
+  }
+}
+
+async function createQuickNew(app, kind, title) {
+  const spec = QUICK_NEW[kind];
+  const safe = title.replace(/[\\/:*?"<>|#^\[\]]/g, "-").slice(0, 120);
+  const adapter = app.vault.adapter;
+  if (!(await adapter.exists(spec.folder))) await app.vault.createFolder(spec.folder);
+  let path = `${spec.folder}/${safe}.md`;
+  for (let i = 2; await adapter.exists(path); i++) path = `${spec.folder}/${safe} ${i}.md`;
+  let body = spec.body;
+  const tplPath = spec.template.toLowerCase();
+  const tpl = app.vault.getFiles().find((f) => f.path.toLowerCase() === tplPath);
+  if (tpl) body = await app.vault.cachedRead(tpl);
+  const today = new Date();
+  const ymd = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  body = body.replace(/\{\{date(?::[^}]*)?\}\}/g, ymd).replace(/\{\{title\}\}/g, title);
+  const file = await app.vault.create(path, body);
+  await app.workspace.getLeaf(false).openFile(file);
 }
 
 class PexelsPickerModal extends Modal {
@@ -1518,6 +1573,19 @@ module.exports = class CoverBannerPlugin extends Plugin {
 
     this.app.workspace.onLayoutReady(() => this.requestRefresh());
     this.registerEvent(this.app.workspace.on("file-open", () => this._refreshDebounced()));
+    this.registerMarkdownCodeBlockProcessor("cb-new", (source, el) => {
+      const wanted = source.split(/[\s,]+/).map((s) => s.trim().toLowerCase()).filter((s) => QUICK_NEW[s]);
+      const kinds = wanted.length ? wanted : Object.keys(QUICK_NEW);
+      const bar = el.createDiv({ cls: "cb-quick-new" });
+      for (const kind of kinds) {
+        const spec = QUICK_NEW[kind];
+        const b = bar.createEl("button", { cls: `cb-quick-new__btn is-${kind}`, attr: { type: "button" } });
+        setIcon(b.createSpan({ cls: "cb-quick-new__icon" }), spec.icon);
+        b.createSpan({ text: spec.label });
+        b.addEventListener("click", () => new QuickNewModal(this.app, kind).open());
+      }
+    });
+
     this.registerMarkdownPostProcessor(() => this._refreshDebounced());
 
     // Commands (also accessible via dashboard buttons)

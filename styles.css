@@ -1033,3 +1033,15 @@
 .bases-embed.cb-has-tabs .bases-toolbar-views-menu { display: none; }
 /* The view menu flashes open while a tab drives it; keep it invisible. */
 body.cb-tab-switching .menu.bases-toolbar-views-menu { opacity: 0; pointer-events: none; }
+
+/* Quick-new buttons (```cb-new``` block) */
+.cb-quick-new { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.cb-quick-new__btn { --c: var(--text-accent); display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; font-size: var(--font-ui-small); color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); border-radius: 999px; box-shadow: none; cursor: pointer; }
+.cb-quick-new__btn:hover { background: color-mix(in srgb, var(--c) 26%, transparent); }
+.cb-quick-new__icon { display: inline-flex; }
+.cb-quick-new__icon svg { width: 15px; height: 15px; }
+.cb-quick-new__btn.is-task { --c: #4ade80; }
+.cb-quick-new__btn.is-note { --c: #60a5fa; }
+.cb-quick-new__btn.is-project { --c: #fb923c; }
+.cb-quick-new__btn.is-goal { --c: #f472b6; }
+.cb-quick-new__btn.is-agent { --c: #a78bfa; }
