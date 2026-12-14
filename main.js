@@ -1705,7 +1705,16 @@ module.exports = class CoverBannerPlugin extends Plugin {
     }
   }
 
+  track(observer) {
+    (this._observers = this._observers || []).push(observer);
+    return observer;
+  }
+
   onunload() {
+    for (const o of this._observers || []) o.disconnect();
+    this._observers = [];
+    document.querySelectorAll(".cb-embed-tools, .cb-select-toggle, .cb-tools-toggle, .cb-select-bar, .cb-select-box, .cb-bases-more, .cb-view-tabs").forEach((n) => n.remove());
+    document.querySelectorAll("[data-cb-select-obs], [data-cb-bases-obs], [data-cb-obs]").forEach((n) => { delete n.dataset.cbSelectObs; delete n.dataset.cbBasesObs; delete n.dataset.cbObs; });
     // best-effort: detach dashboard leaves
     this.app.workspace.getLeavesOfType(VIEW_TYPE).forEach((leaf) => leaf.detach());
   }
@@ -1983,11 +1992,11 @@ module.exports = class CoverBannerPlugin extends Plugin {
     if (!root.dataset.cbSelectObs && typeof MutationObserver !== "undefined") {
       root.dataset.cbSelectObs = "1";
       let timer = null;
-      new MutationObserver((muts) => {
+      this.track(new MutationObserver((muts) => {
         if (muts.every((m) => m.target.closest && m.target.closest(".cb-select-bar"))) return;
         clearTimeout(timer);
         timer = setTimeout(() => { if (root.isConnected) this.decorateBasesSelect(root); this.decorateBasesToolbar(root); }, 250);
-      }).observe(root, { childList: true, subtree: true });
+      })).observe(root, { childList: true, subtree: true });
     }
   }
 
@@ -2077,10 +2086,10 @@ module.exports = class CoverBannerPlugin extends Plugin {
     if (!root.dataset.cbBasesObs && typeof MutationObserver !== "undefined") {
       root.dataset.cbBasesObs = "1";
       let timer = null;
-      new MutationObserver(() => {
+      this.track(new MutationObserver(() => {
         clearTimeout(timer);
         timer = setTimeout(() => { if (root.isConnected) { this.decorateBasesTables(root); this.decorateBasesTabs(root); } }, 400);
-      }).observe(root, { childList: true, subtree: true });
+      })).observe(root, { childList: true, subtree: true });
     }
   }
 
@@ -2160,12 +2169,12 @@ module.exports = class CoverBannerPlugin extends Plugin {
       if (!sizer.dataset.cbObs && typeof MutationObserver !== "undefined") {
         sizer.dataset.cbObs = "1";
         let timer = null;
-        new MutationObserver(() => {
+        this.track(new MutationObserver(() => {
           clearTimeout(timer);
           timer = setTimeout(() => {
             if (sizer.isConnected && this.settings.formatAiChats) this.decorateChatTurns(root, file);
           }, 150);
-        }).observe(sizer, { childList: true, subtree: true });
+        })).observe(sizer, { childList: true, subtree: true });
       }
     });
 
