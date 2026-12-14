@@ -6,6 +6,8 @@ Give Obsidian notes a calm, cinematic reading experience with Notion-style cover
 
 ![A plain note gains a banner and cleaner formatting, a pasted AI chat reads like a chat, and clipped YouTube and web pages get their own image and icon](images/demo.gif)
 
+![Note Banner & Type 0.7: photo covers with an adjustable fade, content fonts, page width, hidden properties, clearer code, styled AI chats, and tabs plus bulk select on embedded Bases tables](images/demo-0.7.0.gif)
+
 <sub>Demo images: [Big Buck Bunny](https://peach.blender.org/) © Blender Foundation, CC BY 3.0. [Earthrise](https://en.wikipedia.org/wiki/Earthrise), NASA, public domain.</sub>
 
 ## What it adds
