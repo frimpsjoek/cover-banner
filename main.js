@@ -695,6 +695,15 @@ const QUICK_NEW = {
   agent: { label: "Agent task", icon: "bot", folder: "Inbox", template: "Templates/Agent Task.md", body: "---\ntype: agent-task\nstatus: new\nagent: any\n---\n\n" }
 };
 
+function embedTools(embed) {
+  let box = embed.querySelector(":scope > .cb-embed-tools");
+  if (!box) {
+    box = createDiv({ cls: "cb-embed-tools" });
+    embed.prepend(box);
+  }
+  return box;
+}
+
 class FolderPickModal extends FuzzySuggestModal {
   constructor(app, onPick) {
     super(app);
@@ -1898,10 +1907,9 @@ module.exports = class CoverBannerPlugin extends Plugin {
     if (!this.settings.basesHideToolbar) { this.clearBasesToolbar(root); return; }
     root.querySelectorAll(".bases-embed").forEach((embed) => {
       if (!embed.querySelector(".bases-toolbar")) return;
-      let btn = embed.querySelector(":scope > .cb-tools-toggle");
+      let btn = embed.querySelector(".cb-tools-toggle");
       if (!btn) {
-        btn = embed.createEl("button", { text: "Filter", cls: "cb-tools-toggle", attr: { type: "button" } });
-        embed.prepend(btn);
+        btn = embedTools(embed).createEl("button", { text: "Filter", cls: "cb-tools-toggle", attr: { type: "button" } });
         embed.classList.add("cb-tools-hidden");
         btn.addEventListener("click", (ev) => {
           ev.preventDefault(); ev.stopPropagation();
@@ -1932,11 +1940,10 @@ module.exports = class CoverBannerPlugin extends Plugin {
     if (!this.settings.basesBulkSelect) { this.clearBasesSelect(root); return; }
     root.querySelectorAll(".bases-embed").forEach((embed) => {
       const view = embed.querySelector(".bases-view[data-view-type=\"table\"]");
-      let toggle = embed.querySelector(":scope > .cb-select-toggle");
+      let toggle = embed.querySelector(".cb-select-toggle");
       if (!view) { toggle?.remove(); return; }
       if (!toggle) {
-        toggle = embed.createEl("button", { text: "Select", cls: "cb-select-toggle", attr: { type: "button" } });
-        embed.prepend(toggle);
+        toggle = embedTools(embed).createEl("button", { text: "Select", cls: "cb-select-toggle", attr: { type: "button" } });
         toggle.addEventListener("click", (ev) => {
           ev.preventDefault(); ev.stopPropagation();
           const on = !embed.classList.contains("cb-selecting");
@@ -1944,7 +1951,6 @@ module.exports = class CoverBannerPlugin extends Plugin {
           embed._cbSel = new Set();
           toggle.setText(on ? "Done" : "Select");
           this.decorateBasesSelect(root);
-    this.decorateBasesToolbar(root);
         });
       }
       const on = embed.classList.contains("cb-selecting");
@@ -2045,12 +2051,12 @@ module.exports = class CoverBannerPlugin extends Plugin {
     root.querySelectorAll(".bases-embed").forEach((embed) => {
       const view = embed.querySelector(".bases-view[data-view-type=\"table\"]");
       if (!view) return;
-      let btn = embed.querySelector(":scope > .cb-bases-more");
+      let btn = embed.querySelector(".cb-bases-more");
       const overflowing = view.scrollHeight > view.clientHeight + 4;
       const expanded = view.dataset.cbMore === "1";
       if (!overflowing && !expanded) { btn?.remove(); return; }
       if (!btn) {
-        btn = embed.createEl("button", { cls: "cb-bases-more", attr: { type: "button" } });
+        btn = embedTools(embed).createEl("button", { cls: "cb-bases-more", attr: { type: "button" } });
         btn.addEventListener("click", (ev) => {
           ev.preventDefault(); ev.stopPropagation();
           const v = embed.querySelector(".bases-view");
@@ -2386,6 +2392,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
     this.decorateBasesTables(root);
     this.decorateBasesTabs(root);
     this.decorateBasesSelect(root);
+    this.decorateBasesToolbar(root);
     if (this.settings.enhancedMarkdown && this.settings.formatAiChats) {
       this.decorateAiChatBlocks(root);
       this.decorateChatTurns(root, file);
