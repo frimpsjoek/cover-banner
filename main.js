@@ -481,6 +481,7 @@ const DEFAULT_SETTINGS = {
   basesShowMore: true,
   basesViewTabs: true,
   basesBulkSelect: true,
+  basesHideToolbar: true,
 
   // defaults
   // defaultBanner can be a wikilink [[...]] or path or url
@@ -1452,7 +1453,7 @@ class CoverBannerDashboardView extends ItemView {
       this.plugin.requestRefresh();
     });
 
-    for (const [key, label] of [["chatCollapseTools", "Collapse tool calls and output"], ["chatHideThinking", "Hide thinking blocks"], ["basesShowMore", "Show more on long tables"], ["basesViewTabs", "View tabs on embedded tables"], ["basesBulkSelect", "Bulk select on embedded tables"]]) {
+    for (const [key, label] of [["chatCollapseTools", "Collapse tool calls and output"], ["chatHideThinking", "Hide thinking blocks"], ["basesShowMore", "Show more on long tables"], ["basesViewTabs", "View tabs on embedded tables"], ["basesBulkSelect", "Bulk select on embedded tables"], ["basesHideToolbar", "Hide filter toolbar on embedded tables"]]) {
       const row = el.createDiv({ cls: "cover-banner-dashboard__row" });
       row.createDiv({ text: label, cls: "cover-banner-dashboard__label" });
       const toggle = row.createEl("input", { type: "checkbox" });
@@ -1503,6 +1504,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
       "basesShowMore",
       "basesViewTabs",
       "basesBulkSelect",
+      "basesHideToolbar",
       "fadeBottom",
       "autoSetEnabled",
       "autoSetOnOpen"
@@ -1886,6 +1888,30 @@ module.exports = class CoverBannerPlugin extends Plugin {
     }
   }
 
+  clearBasesToolbar(root) {
+    root.querySelectorAll(".cb-tools-toggle").forEach((n) => n.remove());
+    root.querySelectorAll(".bases-embed").forEach((e) => e.classList.remove("cb-tools-hidden"));
+  }
+
+  // Hide the Bases toolbar (sort, filter, search…) by default; a small Filter button shows it.
+  decorateBasesToolbar(root) {
+    if (!this.settings.basesHideToolbar) { this.clearBasesToolbar(root); return; }
+    root.querySelectorAll(".bases-embed").forEach((embed) => {
+      if (!embed.querySelector(".bases-toolbar")) return;
+      let btn = embed.querySelector(":scope > .cb-tools-toggle");
+      if (!btn) {
+        btn = embed.createEl("button", { text: "Filter", cls: "cb-tools-toggle", attr: { type: "button" } });
+        embed.prepend(btn);
+        embed.classList.add("cb-tools-hidden");
+        btn.addEventListener("click", (ev) => {
+          ev.preventDefault(); ev.stopPropagation();
+          const hidden = embed.classList.toggle("cb-tools-hidden");
+          btn.classList.toggle("is-on", !hidden);
+        });
+      }
+    });
+  }
+
   clearBasesSelect(root) {
     root.querySelectorAll(".cb-select-toggle, .cb-select-bar, .cb-select-box").forEach((n) => n.remove());
     root.querySelectorAll(".bases-embed.cb-selecting").forEach((e) => { e.classList.remove("cb-selecting"); delete e._cbSel; });
@@ -1918,6 +1944,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
           embed._cbSel = new Set();
           toggle.setText(on ? "Done" : "Select");
           this.decorateBasesSelect(root);
+    this.decorateBasesToolbar(root);
         });
       }
       const on = embed.classList.contains("cb-selecting");
@@ -1953,7 +1980,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
       new MutationObserver((muts) => {
         if (muts.every((m) => m.target.closest && m.target.closest(".cb-select-bar"))) return;
         clearTimeout(timer);
-        timer = setTimeout(() => { if (root.isConnected) this.decorateBasesSelect(root); }, 250);
+        timer = setTimeout(() => { if (root.isConnected) this.decorateBasesSelect(root); this.decorateBasesToolbar(root); }, 250);
       }).observe(root, { childList: true, subtree: true });
     }
   }
@@ -3307,6 +3334,17 @@ class CoverBannerSettingTab extends PluginSettingTab {
       .addToggle((t) =>
         t.setValue(!!this.plugin.settings.chatCollapseTools).onChange(async (v) => {
           this.plugin.settings.chatCollapseTools = !!v;
+          await this.plugin.saveSettings();
+          this.plugin.requestRefresh();
+        })
+      );
+
+    new Setting(containerEl)
+      .setName("Hide filter toolbar on embedded tables")
+      .setDesc("Hide the sort, filter and search toolbar under each embedded Bases table. A small Filter button shows it again.")
+      .addToggle((t) =>
+        t.setValue(!!this.plugin.settings.basesHideToolbar).onChange(async (v) => {
+          this.plugin.settings.basesHideToolbar = !!v;
           await this.plugin.saveSettings();
           this.plugin.requestRefresh();
         })
