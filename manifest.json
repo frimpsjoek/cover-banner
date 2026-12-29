@@ -1,9 +1,9 @@
 {
   "id": "cover-banner",
-  "name": "Note Banner & Type",
+  "name": "Better UI",
   "version": "0.7.0",
   "minAppVersion": "1.4.0",
-  "description": "Notion-style cover banners and header images, custom fonts and typography, page width, note icons, and cleaner notes. Pick a banner, a font and a layout.",
+  "description": "Notion-style cover banners, content fonts, page width, note icons and cleaner tables for your notes. Pick a banner, a font and a layout.",
   "author": "Joseph Frimpong",
   "authorUrl": "https://github.com/frimpsjoek",
   "isDesktopOnly": false

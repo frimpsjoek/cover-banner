@@ -1,5 +1,5 @@
 /*
-Note Banner & Type (Obsidian plugin)
+Better UI (Obsidian plugin)
 
 v0.5.2-local
 - One ribbon icon opens a RIGHT-PANEL dashboard (like Notion controls)
@@ -888,18 +888,18 @@ class PexelsPickerModal extends Modal {
           const localLink = await this.plugin.downloadImageToVault(full, `pexels-${this.file.basename}`);
           if (localLink) {
             await this.plugin.setFrontmatterPrimary(this.file, localLink);
-            new Notice("Note Banner & Type: banner set from Pexels");
+            new Notice("Better UI: banner set from Pexels");
             this.plugin.requestRefresh();
             this.close();
           } else {
             // Fallback to remote URL if binary download fails in the local environment.
             try {
               await this.plugin.setFrontmatterPrimary(this.file, full);
-              new Notice("Note Banner & Type: banner set from Pexels URL");
+              new Notice("Better UI: banner set from Pexels URL");
               this.plugin.requestRefresh();
               this.close();
             } catch {
-              new Notice("Note Banner & Type: failed to set image");
+              new Notice("Better UI: failed to set image");
               item.removeClass("is-loading");
             }
           }
@@ -1121,7 +1121,7 @@ class CoverBannerDashboardView extends ItemView {
   }
 
   getDisplayText() {
-    return "Note Banner & Type";
+    return "Better UI";
   }
 
   getIcon() {
@@ -1146,7 +1146,7 @@ class CoverBannerDashboardView extends ItemView {
     el.setAttribute("aria-label", "Cover and reading settings");
 
     const header = el.createDiv({ cls: "cover-banner-dashboard__header" });
-    header.createEl("h3", { text: "Note Banner & Type" });
+    header.createEl("h3", { text: "Better UI" });
     header.createDiv({ text: "Covers, fonts, and note styling.", cls: "cover-banner-dashboard__sub" });
 
     const file = this.plugin.getCurrentMarkdownFile();
@@ -1165,11 +1165,11 @@ class CoverBannerDashboardView extends ItemView {
     mkBtn("wand-sparkles", "Auto-set banner (URL/Book)", async () => {
       const f = this.plugin.getCurrentMarkdownFile();
       if (!looksLikeMarkdownFile(f)) {
-        new Notice("Note Banner & Type: no active note");
+        new Notice("Better UI: no active note");
         return;
       }
       const ok = await this.plugin.autoSetForFile(f, { force: true, createEmptyOnFail: true });
-      new Notice(ok ? "Note Banner & Type: banner set" : "Note Banner & Type: no banner found");
+      new Notice(ok ? "Better UI: banner set" : "Better UI: no banner found");
       this.plugin.requestRefresh();
       this.render();
     });
@@ -1177,7 +1177,7 @@ class CoverBannerDashboardView extends ItemView {
     mkBtn("image-plus", "Pick a banner…", async () => {
       const f = this.plugin.getCurrentMarkdownFile();
       if (!looksLikeMarkdownFile(f)) {
-        new Notice("Note Banner & Type: no active note");
+        new Notice("Better UI: no active note");
         return;
       }
       new PexelsPickerModal(this.app, this.plugin, f).open();
@@ -1186,7 +1186,7 @@ class CoverBannerDashboardView extends ItemView {
     mkBtn("eraser", "Clear invalid banner field", async () => {
       const f = this.plugin.getCurrentMarkdownFile();
       if (!looksLikeMarkdownFile(f)) {
-        new Notice("Note Banner & Type: no active note");
+        new Notice("Better UI: no active note");
         return;
       }
       const cleared = await this.plugin.clearInvalidPrimaryField(f);
@@ -1210,7 +1210,7 @@ class CoverBannerDashboardView extends ItemView {
       if (!current) b.addClass("is-default");
       b.addEventListener("click", () => {
         const f = this.plugin.getCurrentMarkdownFile();
-        if (!looksLikeMarkdownFile(f)) { new Notice("Note Banner & Type: no active note"); return; }
+        if (!looksLikeMarkdownFile(f)) { new Notice("Better UI: no active note"); return; }
         new IconPickerModal(this.app, this.plugin, f).open();
       });
     }
@@ -1406,7 +1406,7 @@ class CoverBannerDashboardView extends ItemView {
     pinToggle.addEventListener("change", async () => {
       this.plugin.settings.pinBanner = !!pinToggle.checked;
       await this.plugin.saveSettings();
-      new Notice(`Note Banner & Type: pinBanner = ${this.plugin.settings.pinBanner ? "ON" : "OFF"}`);
+      new Notice(`Better UI: pinBanner = ${this.plugin.settings.pinBanner ? "ON" : "OFF"}`);
       this.plugin.refreshAllViewBanners();
       this.plugin.refreshDashboard();
     });
@@ -1585,7 +1585,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
     if (didMigrate) {
       // persist migration so data.json reflects the active settings
       await this.saveData(this.settings);
-      new Notice("Note Banner & Type: migrated settings (primary field = cover)");
+      new Notice("Better UI: migrated settings (primary field = cover)");
       console.log("CoverBanner: migrated settings", this.settings);
     }
 
@@ -1611,7 +1611,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
     this.registerView(VIEW_TYPE, (leaf) => new CoverBannerDashboardView(leaf, this));
 
     // SINGLE ribbon icon: open dashboard
-    this.addRibbonIcon(TOOL_ICON, "Note Banner & Type dashboard", async () => {
+    this.addRibbonIcon(TOOL_ICON, "Better UI dashboard", async () => {
       await this.openDashboard();
     });
 
@@ -1661,7 +1661,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
       callback: async () => {
         const file = this.getCurrentMarkdownFile();
         if (!looksLikeMarkdownFile(file)) {
-          new Notice("Note Banner & Type: no active note");
+          new Notice("Better UI: no active note");
           return;
         }
         new PexelsPickerModal(this.app, this, file).open();
@@ -1674,11 +1674,11 @@ module.exports = class CoverBannerPlugin extends Plugin {
       callback: async () => {
         const file = this.getCurrentMarkdownFile();
         if (!looksLikeMarkdownFile(file)) {
-          new Notice("Note Banner & Type: no active note");
+          new Notice("Better UI: no active note");
           return;
         }
         const ok = await this.autoSetForFile(file, { force: true, createEmptyOnFail: true });
-        new Notice(ok ? "Note Banner & Type: banner set" : "Note Banner & Type: no banner found");
+        new Notice(ok ? "Better UI: banner set" : "Better UI: no banner found");
         this.requestRefresh();
       }
     });
@@ -1689,11 +1689,11 @@ module.exports = class CoverBannerPlugin extends Plugin {
       callback: async () => {
         const file = this.getCurrentMarkdownFile();
         if (!looksLikeMarkdownFile(file)) {
-          new Notice("Note Banner & Type: no active note");
+          new Notice("Better UI: no active note");
           return;
         }
         const cleared = await this.clearInvalidPrimaryField(file);
-        new Notice(cleared ? `Note Banner & Type: cleared ${this.settings.fieldPrimary}` : "Note Banner & Type: nothing to clear");
+        new Notice(cleared ? `Better UI: cleared ${this.settings.fieldPrimary}` : "Better UI: nothing to clear");
         this.requestRefresh();
       }
     });
@@ -1743,8 +1743,8 @@ module.exports = class CoverBannerPlugin extends Plugin {
       };
       if (!newer(version, installed.version)) {
         if (manual) new Notice(installed.version !== this.manifest.version
-          ? "Note Banner & Type: update installed. Restart Obsidian to finish."
-          : "Note Banner & Type is up to date.");
+          ? "Better UI: update installed. Restart Obsidian to finish."
+          : "Better UI is up to date.");
         return;
       }
       const names = ["main.js", "styles.css", "manifest.json"];
@@ -1779,10 +1779,10 @@ module.exports = class CoverBannerPlugin extends Plugin {
         if (failures.length) throw new Error(`Restore ${failures.join(", ")} from the .update-backup files in the plugin folder.`);
         throw error;
       }
-      new Notice(`Note Banner & Type ${version} installed. Restart Obsidian to finish updating.`, 15000);
+      new Notice(`Better UI ${version} installed. Restart Obsidian to finish updating.`, 15000);
     } catch (error) {
-      console.error("Note Banner & Type update failed", error);
-      if (manual) new Notice(`Note Banner & Type: update failed. ${error.message}`, 10000);
+      console.error("Better UI update failed", error);
+      if (manual) new Notice(`Better UI: update failed. ${error.message}`, 10000);
     } finally {
       this._updating = false;
     }
@@ -2426,14 +2426,39 @@ module.exports = class CoverBannerPlugin extends Plugin {
     const rawValue = this.getBannerValueFromFrontmatter(fm) || normalizeFieldValue(this.settings.defaultBanner);
     const src = this.resolveBannerValueToSrc(file, rawValue);
     // Reading view and Live Preview scroll separately, so each needs its own reserved space.
-    const renderKey = JSON.stringify([file.path, src, bannerFocus(fm), view.getMode?.(), this.getFaviconValueFromFrontmatter(fm), pageWidth,
-      ...["heightPx", "dim", "borderRadiusPx", "bannerCorners", "hideProperties", "objectFit", "fadeBottom", "fadeSize", "pinBanner",
-        "showBannerButtons", "parallaxEnabled", "parallaxStrength", "defaultFavicon"].map(key => this.settings[key])]);
+    // Three keys: look-only settings and the picture itself update in place, so changing a
+    // slider or a cover never tears the banner down (that made it blink and jump).
+    const liveStyle = ["dim", "borderRadiusPx", "bannerCorners", "objectFit", "fadeBottom", "fadeSize", ...(this.settings.parallaxEnabled ? [] : ["heightPx"])];
+    const styleKey = JSON.stringify(liveStyle.map(key => this.settings[key]));
+    const imgKey = JSON.stringify([src, bannerFocus(fm)]);
+    const structKey = JSON.stringify([file.path, view.getMode?.(), this.getFaviconValueFromFrontmatter(fm), pageWidth,
+      ...["hideProperties", "pinBanner", "showBannerButtons", "parallaxEnabled", "parallaxStrength", "defaultFavicon", "dragToReposition",
+        ...(this.settings.parallaxEnabled ? ["heightPx"] : [])].map(key => this.settings[key])]);
+    const renderKey = structKey + imgKey + styleKey;
     viewContent.querySelectorAll(".cover-banner__properties-hidden").forEach(el => {
       el.classList.toggle("cover-banner__properties-hidden", !!this.settings.hideProperties);
     });
     const existingBanner = viewContent.querySelector(".cover-banner");
     if (existingBanner?._renderKey === renderKey) return;
+    if (existingBanner && existingBanner._structKey === structKey && existingBanner.isConnected) {
+      if (existingBanner._styleKey !== styleKey) {
+        this.applyBannerStyle(existingBanner);
+        existingBanner._styleKey = styleKey;
+      }
+      if (existingBanner._imgKey !== imgKey) {
+        if (src && existingBanner.querySelector(".cover-banner__img")) {
+          this.swapBannerImage(existingBanner, src, bannerFocus(fm));
+          existingBanner._imgKey = imgKey;
+        } else {
+          existingBanner._structKey = null; // picture appeared or vanished: rebuild below
+        }
+      }
+      if (existingBanner._structKey === structKey) {
+        existingBanner._renderKey = renderKey;
+        return;
+      }
+    }
+    const prevImgKey = existingBanner?._imgKey;
 
     // cleanup old parallax handler for this scroll container (if any)
     try {
@@ -2466,6 +2491,9 @@ module.exports = class CoverBannerPlugin extends Plugin {
     const banner = document.createElement("div");
     banner.className = "cover-banner";
     banner._renderKey = renderKey;
+    banner._structKey = structKey;
+    banner._styleKey = styleKey;
+    banner._imgKey = imgKey;
     banner.style.setProperty("--cover-banner-height", `${this.settings.heightPx}px`);
     banner.style.setProperty("--cover-banner-dim", String(this.settings.dim));
     banner.style.setProperty("--cover-banner-radius", bannerRadius(this.settings.bannerCorners, this.settings.borderRadiusPx));
@@ -2496,7 +2524,15 @@ module.exports = class CoverBannerPlugin extends Plugin {
       const focus = bannerFocus(fm);
       if (focus) img.style.objectPosition = focus;
       img.src = src;
+      if (prevImgKey !== imgKey) {
+        // A new picture fades in once decoded instead of popping in blank.
+        img.style.opacity = "0";
+        img.style.transition = "opacity 500ms ease";
+        const show = () => requestAnimationFrame(() => { img.style.opacity = "1"; });
+        if (img.decode) img.decode().then(show, show); else img.addEventListener("load", show, { once: true });
+      }
       banner.appendChild(img);
+      banner._img = img;
       imgEl = img;
       this.enableBannerDrag(banner, img, file);
     } else {
@@ -2524,14 +2560,14 @@ module.exports = class CoverBannerPlugin extends Plugin {
       };
 
       actions.appendChild(
-        mkAction(TOOL_ICON, "Open Note Banner & Type dashboard", () => this.openDashboard())
+        mkAction(TOOL_ICON, "Open Better UI dashboard", () => this.openDashboard())
       );
 
       actions.appendChild(
         mkAction("image", "Pick a banner", () => {
           const f = this.getCurrentMarkdownFile();
           if (!looksLikeMarkdownFile(f)) {
-            new Notice("Note Banner & Type: no active note");
+            new Notice("Better UI: no active note");
             return;
           }
           new PexelsPickerModal(this.app, this, f).open();
@@ -2542,11 +2578,11 @@ module.exports = class CoverBannerPlugin extends Plugin {
         mkAction("sparkles", "Auto-set banner", async () => {
           const f = this.getCurrentMarkdownFile();
           if (!looksLikeMarkdownFile(f)) {
-            new Notice("Note Banner & Type: no active note");
+            new Notice("Better UI: no active note");
             return;
           }
           const ok = await this.autoSetForFile(f, { force: true, createEmptyOnFail: true });
-          new Notice(ok ? "Note Banner & Type: banner set" : "Note Banner & Type: no banner found");
+          new Notice(ok ? "Better UI: banner set" : "Better UI: no banner found");
           this.requestRefresh();
         })
       );
@@ -2555,11 +2591,11 @@ module.exports = class CoverBannerPlugin extends Plugin {
         mkAction("x-circle", "Clear invalid banner field", async () => {
           const f = this.getCurrentMarkdownFile();
           if (!looksLikeMarkdownFile(f)) {
-            new Notice("Note Banner & Type: no active note");
+            new Notice("Better UI: no active note");
             return;
           }
           const cleared = await this.clearInvalidPrimaryField(f);
-          new Notice(cleared ? `Note Banner & Type: cleared ${this.settings.fieldPrimary}` : "Note Banner & Type: nothing to clear");
+          new Notice(cleared ? `Better UI: cleared ${this.settings.fieldPrimary}` : "Better UI: nothing to clear");
           this.requestRefresh();
         })
       );
@@ -2568,7 +2604,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
         mkAction("pin", isPinned ? "Unpin banner" : "Pin banner", async () => {
           this.settings.pinBanner = !coerceBoolean(this.settings.pinBanner, false);
           await this.saveSettings();
-          new Notice(`Note Banner & Type: pinBanner = ${this.settings.pinBanner ? "ON" : "OFF"}`);
+          new Notice(`Better UI: pinBanner = ${this.settings.pinBanner ? "ON" : "OFF"}`);
           this.refreshAllViewBanners();
           this.refreshDashboard();
         })
@@ -2587,7 +2623,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
       actions.appendChild(
         mkAction("smile-plus", "Pick note emoji/icon", () => {
           const f = this.getCurrentMarkdownFile();
-          if (!looksLikeMarkdownFile(f)) { new Notice("Note Banner & Type: no active note"); return; }
+          if (!looksLikeMarkdownFile(f)) { new Notice("Better UI: no active note"); return; }
           new IconPickerModal(this.app, this, f).open();
         })
       );
@@ -2639,7 +2675,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
     // When NOT pinned, float the banner above the scroll container and
     // translate it upward in sync with the scroll so it scrolls away naturally.
     if (!isPinned && innerScroller) {
-      const bannerH = Number(this.settings.heightPx) || 240;
+      let bannerH = Number(this.settings.heightPx) || 240;
 
       // Collapse the banner's flow space so the scroll container fills view-content
       banner.style.marginBottom = `-${bannerH}px`;
@@ -2677,6 +2713,12 @@ module.exports = class CoverBannerPlugin extends Plugin {
       innerScroller.addEventListener("scroll", onScrollAway, { passive: true });
       onScrollAway();
 
+      banner._setHeight = (h) => {
+        bannerH = h;
+        banner.style.marginBottom = `-${h}px`;
+        innerScroller.style.paddingTop = `${existingPadding + h}px`;
+        onScrollAway();
+      };
       banner._scrollAwayCleanup = () => {
         innerScroller.removeEventListener("scroll", onScrollAway);
         innerScroller.style.paddingTop = existingPadding > 0 ? `${existingPadding}px` : "";
@@ -2732,7 +2774,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
         raf = 0;
         const y = scrollTarget.scrollTop || 0;
         const shift = Math.max(0, Math.min(maxShift, y * strength));
-        imgEl.style.transform = `translate3d(0, ${-shift}px, 0)`;
+        (banner._img || imgEl).style.transform = `translate3d(0, ${-shift}px, 0)`;
       };
 
       const onScroll = () => {
@@ -2804,13 +2846,56 @@ module.exports = class CoverBannerPlugin extends Plugin {
   }
 
   // Drag a cover to choose its crop; saved as banner_x and banner_y, as the Banners plugin does.
-  enableBannerDrag(banner, img, file) {
+  applyBannerStyle(banner) {
+    banner.style.setProperty("--cover-banner-height", `${this.settings.heightPx}px`);
+    banner.style.setProperty("--cover-banner-dim", String(this.settings.dim));
+    banner.style.setProperty("--cover-banner-radius", bannerRadius(this.settings.bannerCorners, this.settings.borderRadiusPx));
+    banner.style.setProperty("--cover-banner-fit", this.settings.objectFit || "cover");
+    banner.toggleAttribute("data-fade", !!this.settings.fadeBottom);
+    banner.style.setProperty("--cover-banner-fade-size", `${normalizeFadeSize(this.settings.fadeSize)}%`);
+    banner._setHeight?.(Number(this.settings.heightPx) || 240);
+  }
+
+  // Cross-fade to a new picture inside the same banner: the new image is decoded first, then
+  // fades in over the old one, so the banner never goes blank.
+  swapBannerImage(banner, src, focus) {
+    const old = banner.querySelector(".cover-banner__img");
+    const token = (banner._swapToken = (banner._swapToken || 0) + 1);
+    const img = banner.ownerDocument.createElement("img");
+    img.className = "cover-banner__img";
+    img.alt = "";
+    img.decoding = "async";
+    if (focus) img.style.objectPosition = focus;
+    img.style.height = old.style.height;
+    img.style.willChange = old.style.willChange;
+    img.style.transform = old.style.transform;
+    img.style.opacity = "0";
+    img.style.transition = "opacity 550ms ease";
+    img.src = src;
+    old.after(img);
+    const done = () => {
+      if (banner._swapToken !== token || !banner.isConnected) { img.remove(); return; }
+      banner._img = img;
+      banner.classList.remove("is-default");
+      requestAnimationFrame(() => { img.style.opacity = "1"; });
+      setTimeout(() => {
+        if (banner._swapToken !== token) return;
+        banner.querySelectorAll(".cover-banner__img").forEach((el) => { if (el !== img) el.remove(); });
+        img.style.transition = "";
+      }, 620);
+    };
+    if (img.decode) img.decode().then(done, done); else img.addEventListener("load", done, { once: true });
+  }
+
+  enableBannerDrag(banner, img0, file) {
     if (!this.settings.dragToReposition || (this.settings.objectFit || "cover") !== "cover") return;
-    img.draggable = false;
+    img0.draggable = false;
     banner.classList.add("cover-banner--draggable");
     banner.addEventListener("pointerdown", (down) => {
       if (down.button !== 0 || down.pointerType === "touch") return;
       if (down.target.closest?.(".cover-banner__actions, .cover-banner__icon")) return;
+      const img = banner._img || img0;
+      img.draggable = false;
       const doc = banner.ownerDocument;
       const start = parseFocus(img.style.objectPosition);
       const box = banner.getBoundingClientRect();
@@ -2854,7 +2939,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
   async setPageWidth(value) {
     const file = this.getCurrentMarkdownFile();
     if (!looksLikeMarkdownFile(file)) {
-      new Notice("Note Banner & Type: no active note");
+      new Notice("Better UI: no active note");
       return;
     }
     const key = this.settings.pageWidthField || "width";
@@ -2869,7 +2954,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
   async cyclePageWidth() {
     const file = this.getCurrentMarkdownFile();
     if (!looksLikeMarkdownFile(file)) {
-      new Notice("Note Banner & Type: no active note");
+      new Notice("Better UI: no active note");
       return;
     }
     const current = this.pageWidthFor(file);
@@ -3103,7 +3188,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
 
       if (!arrayBuffer) {
         console.error("CoverBanner: download missing arrayBuffer", { imageUrl, status, contentType, keys: r ? Object.keys(r) : null });
-        new Notice(`Note Banner & Type: failed to download (status ${status ?? "?"})`);
+        new Notice(`Better UI: failed to download (status ${status ?? "?"})`);
         return null;
       }
 
@@ -3133,7 +3218,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
       return `[[${destPath}]]`;
     } catch (e) {
       console.error("CoverBanner: downloadImageToVault error", e);
-      new Notice("Note Banner & Type: download error (see console)");
+      new Notice("Better UI: download error (see console)");
       return null;
     }
   }
@@ -3181,7 +3266,7 @@ class CoverBannerSettingTab extends PluginSettingTab {
   display() {
     const { containerEl } = this;
     containerEl.empty();
-    containerEl.createEl("h2", { text: "Note Banner & Type" });
+    containerEl.createEl("h2", { text: "Better UI" });
     containerEl.createEl("p", { text: `Version: ${this.plugin.manifest.version}` });
     new Setting(containerEl)
       .setName("Auto-set banner on open")
@@ -3229,7 +3314,7 @@ class CoverBannerSettingTab extends PluginSettingTab {
         t.setValue(!!this.plugin.settings.pinBanner).onChange(async (v) => {
           this.plugin.settings.pinBanner = !!v;
           await this.plugin.saveSettings();
-          new Notice(`Note Banner & Type: pinBanner = ${this.plugin.settings.pinBanner ? "ON" : "OFF"}`);
+          new Notice(`Better UI: pinBanner = ${this.plugin.settings.pinBanner ? "ON" : "OFF"}`);
           this.plugin.refreshAllViewBanners();
           this.plugin.refreshDashboard();
         })
