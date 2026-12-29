@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1
+
+- **Renamed to Better UI.** The plugin id is unchanged, so installs update normally.
+- **No more blinking.** Changing banner height, fade, dimming or corners now updates the banner in place. A new cover loads in the background and fades in over the old one, so the banner never goes blank.
+
 ## 0.7.0
 
 ### Banners and type

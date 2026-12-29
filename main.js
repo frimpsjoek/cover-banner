@@ -2428,12 +2428,11 @@ module.exports = class CoverBannerPlugin extends Plugin {
     // Reading view and Live Preview scroll separately, so each needs its own reserved space.
     // Three keys: look-only settings and the picture itself update in place, so changing a
     // slider or a cover never tears the banner down (that made it blink and jump).
-    const liveStyle = ["dim", "borderRadiusPx", "bannerCorners", "objectFit", "fadeBottom", "fadeSize", ...(this.settings.parallaxEnabled ? [] : ["heightPx"])];
+    const liveStyle = ["dim", "borderRadiusPx", "bannerCorners", "objectFit", "fadeBottom", "fadeSize", "heightPx"];
     const styleKey = JSON.stringify(liveStyle.map(key => this.settings[key]));
     const imgKey = JSON.stringify([src, bannerFocus(fm)]);
     const structKey = JSON.stringify([file.path, view.getMode?.(), this.getFaviconValueFromFrontmatter(fm), pageWidth,
-      ...["hideProperties", "pinBanner", "showBannerButtons", "parallaxEnabled", "parallaxStrength", "defaultFavicon", "dragToReposition",
-        ...(this.settings.parallaxEnabled ? ["heightPx"] : [])].map(key => this.settings[key])]);
+      ...["hideProperties", "pinBanner", "showBannerButtons", "parallaxEnabled", "parallaxStrength", "defaultFavicon", "dragToReposition"].map(key => this.settings[key])]);
     const renderKey = structKey + imgKey + styleKey;
     viewContent.querySelectorAll(".cover-banner__properties-hidden").forEach(el => {
       el.classList.toggle("cover-banner__properties-hidden", !!this.settings.hideProperties);
