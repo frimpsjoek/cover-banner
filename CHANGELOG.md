@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.2
+
+- **Clipped pages look right.** Notes saved with the Web Clipper profiles (YouTube, Instagram, X, Reddit, LinkedIn, GitHub, papers) get tidy media, small section labels and clean timestamps. Add `cssclasses: clip, clip-youtube` (or `clip-instagram`, `clip-x`, `clip-reddit`, `clip-linkedin`, `clip-github`, `clip-paper`, `clip-chat`) to a note to use it.
+- **More AI chats are recognised.** Turns headed "You", "Gemini", "Grok", "Copilot" or "Perplexity" are styled like ChatGPT and Claude chats.
+
 ## 0.7.1
 
 - **Renamed to Better UI.** The plugin id is unchanged, so installs update normally.

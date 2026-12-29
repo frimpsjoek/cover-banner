@@ -2107,11 +2107,11 @@ module.exports = class CoverBannerPlugin extends Plugin {
   decorateChatTurns(root, file) {
     this.clearChatTurns(root);
     if (!this._chatOpen) this._chatOpen = new Set();
-    const headRe = /^\s*(user|assistant|system|developer|tool|human|ai|claude|chatgpt)\b/i;
+    const headRe = /^\s*(user|assistant|system|developer|tool|human|you|me|ai|claude|chatgpt|gemini|grok|copilot|perplexity)\b/i;
     const roleOf = (word) => {
       const w = word.toLowerCase();
-      if (w === "human") return "user";
-      if (w === "ai" || w === "claude" || w === "chatgpt") return "assistant";
+      if (w === "human" || w === "you" || w === "me") return "user";
+      if (["ai", "claude", "chatgpt", "gemini", "grok", "copilot", "perplexity"].includes(w)) return "assistant";
       return w;
     };
     const fmtTime = (s) => s.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/g, (iso) => {

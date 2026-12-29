@@ -711,6 +711,23 @@
   font-weight: 700;
 }
 
+/* Clipped pages (Web Clipper profiles add cssclasses: clip, clip-<type>) ----------------
+   Same calm look for every source: contained media, small caps section labels, tidy
+   timestamps, squared corners. */
+.markdown-preview-view.clip img,
+.markdown-preview-view.clip video { max-width: 100%; height: auto; border-radius: 0; }
+.markdown-preview-view.clip iframe { width: 100%; aspect-ratio: 16 / 9; height: auto; border: 0; border-radius: 0; }
+.markdown-preview-view.clip blockquote { border-left: 2px solid var(--background-modifier-border); padding-left: 1rem; color: var(--text-muted); }
+.markdown-preview-view.clip :is(h2) { font-size: 0.78em; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); border: 0; margin-top: 2.2em; }
+.markdown-preview-view.clip-youtube p > strong:first-child { font-variant-numeric: tabular-nums; font-size: 0.82em; color: var(--text-accent); margin-right: 0.35em; }
+.markdown-preview-view.clip-youtube p { margin-block: 0.45em; line-height: 1.6; }
+.markdown-preview-view.clip-instagram .internal-embed img,
+.markdown-preview-view.clip-instagram p > img { display: block; margin: 1.2rem auto; max-height: 72vh; width: auto; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18); }
+.markdown-preview-view.clip-instagram h2 + p { font-size: 1.05em; line-height: 1.65; }
+.markdown-preview-view.clip-x h2 + p, .markdown-preview-view.clip-reddit h2 + p, .markdown-preview-view.clip-linkedin h2 + p { font-size: 1.1em; }
+.markdown-preview-view.clip-github pre, .markdown-preview-view.clip-paper pre { border-radius: 0; }
+.markdown-preview-view.clip-chat h2 { text-transform: none; letter-spacing: 0; font-size: 1.05em; color: var(--text-normal); }
+
 /* Chat exports -------------------------------------------------------------
    Reading view marks every block of a turn with .cb-chat-role-*; Tool turns and
    thinking blocks fold under a one-line label. */
