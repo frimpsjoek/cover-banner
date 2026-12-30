@@ -6,7 +6,7 @@ Give Obsidian notes a calm, cinematic reading experience with Notion-style cover
 
 ![A plain note gains a banner and cleaner formatting, a pasted AI chat reads like a chat, and clipped YouTube and web pages get their own image and icon](images/demo.gif)
 
-![Better UI 0.7: photo covers with an adjustable fade, content fonts, page width, hidden properties, clearer code, styled AI chats, and tabs plus bulk select on embedded Bases tables](images/demo-0.7.0.gif)
+![Better UI in Obsidian: covers picked from the side panel with one click, an adjustable fade, fonts, page width, hidden properties, code, a saved AI chat, and bulk edit in a table](images/demo-0.7.3.gif)
 
 <sub>Demo images: [Big Buck Bunny](https://peach.blender.org/) © Blender Foundation, CC BY 3.0. [Earthrise](https://en.wikipedia.org/wiki/Earthrise), NASA, public domain.</sub>
 
@@ -26,7 +26,8 @@ Give Obsidian notes a calm, cinematic reading experience with Notion-style cover
 - Content font presets for reading, technical notes, and long-form writing
 - Reading templates for balanced, bookish, focused, and technical notes
 - Notion-style page width: narrow, wide or full, as a default or per note
-- A dashboard for per-note and global settings
+- A side panel with the note's cover first, then fade, height, fonts and page width
+- Ready-made Obsidian Web Clipper templates for 19 kinds of page
 
 ## Quick start
 
@@ -98,10 +99,10 @@ Open the Better UI dashboard or plugin settings to control:
 | --- | --- |
 | Height | Cover height in pixels |
 | Dim | Image darkness and text contrast |
-| Bottom fade | Blends the image naturally into the note |
+| Fade | Blends the image into the note. All the way down turns it off |
 | Sticky pin | Keeps the banner visible while scrolling |
 | Parallax | Adds gentle depth while scrolling |
-| Radius | Rounds the banner corners |
+| Corner size | Rounds the banner corners |
 | Fit | Controls how the image fills the cover |
 | Banner buttons | Shows or hides hover controls |
 | Hide properties | Hides rendered properties without removing frontmatter |
@@ -156,12 +157,21 @@ spacing and reading rhythm without changing the Markdown itself:
 Templates work in both Reading view and Live Preview. They can be combined
 with any content font preset.
 
+## Web Clipper templates
+
+Templates for the official [Obsidian Web Clipper](https://obsidian.md/clipper): YouTube, Instagram, blogs, articles, papers, AI chats, GitHub, X, Reddit, LinkedIn, Threads, Bluesky, Facebook, TikTok, Hacker News, Stack Overflow, Wikipedia, podcasts and books. Each saves to its own folder with a matching layout.
+
+1. In the side panel, choose **Set up templates**, pick a folder, then **Save all 19**.
+2. In your browser, open the Web Clipper settings and choose **Import** under Templates.
+3. Drop the files in. The clipper then picks the right one from the page address.
+
 ## Commands
 
 - **Better UI: Open dashboard**
 - **Better UI: Auto-set banner (URL/Book)**
 - **Better UI: Pick a banner…**
 - **Better UI: Clear invalid banner field**
+- **Better UI: Set up Web Clipper templates**
 
 You can also open the dashboard from the Better UI ribbon icon.
 

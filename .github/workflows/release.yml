@@ -35,7 +35,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: >
           gh release create "$GITHUB_REF_NAME" main.js manifest.json styles.css
-          --title "Cinematic Covers $GITHUB_REF_NAME"
+          --title "Better UI $GITHUB_REF_NAME"
           --notes-from-tag
           --verify-tag
           --latest

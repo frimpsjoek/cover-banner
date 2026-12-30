@@ -1,7 +1,7 @@
 {
   "id": "cover-banner",
   "name": "Better UI",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "minAppVersion": "1.4.0",
   "description": "Notion-style cover banners, content fonts, page width, note icons and cleaner tables for your notes. Pick a banner, a font and a layout.",
   "author": "Joseph Frimpong",

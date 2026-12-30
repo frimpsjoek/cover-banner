@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.3
 
 - New side panel: the note's cover first, with every built-in cover one click away, then fade, height, fonts and page width. Settings you change once are folded below.
 - Fade is one slider; all the way down turns it off.
@@ -8,6 +8,7 @@
 - Chats saved with the Web Clipper are laid out as a conversation.
 - Saved articles keep their own heading sizes.
 - Page width changes glide in reading view.
+- Built-in covers no longer fade in from blank when you change the page width.
 - The bar under a table no longer says "3 selected" after you set a property.
 - Turning the plugin off now removes its banners and the space they took up straight away, without a restart.
 

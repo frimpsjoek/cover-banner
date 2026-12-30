@@ -2381,7 +2381,11 @@ module.exports = class CoverBannerPlugin extends Plugin {
     // This handles files in hidden folders (e.g. .attachments/) that may
     // not appear in the vault index or metadata cache.
     if (IMAGE_EXT_RE.test(v) && !isLikelyFaviconOrIconValue(v) && this.app.vault.adapter?.getResourcePath) {
-      return this.app.vault.adapter.getResourcePath(v);
+      // The adapter stamps these addresses with the current time, so asking again would make
+      // the same picture look new and fade it in from blank on every refresh.
+      this._hiddenSrc = this._hiddenSrc || new Map();
+      if (!this._hiddenSrc.has(v)) this._hiddenSrc.set(v, this.app.vault.adapter.getResourcePath(v));
+      return this._hiddenSrc.get(v);
     }
 
     return null;
