@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- New side panel: the note's cover first, with every built-in cover one click away, then fade, height, fonts and page width. Settings you change once are folded below.
+- Fade is one slider; all the way down turns it off.
+- Web Clipper templates for 19 kinds of page, including blogs, Instagram, YouTube, AI chats and papers. Open "Set up templates" in the panel.
+- Chats saved with the Web Clipper are laid out as a conversation.
+- Saved articles keep their own heading sizes.
+- Page width changes glide in reading view.
+- The bar under a table no longer says "3 selected" after you set a property.
 - Turning the plugin off now removes its banners and the space they took up straight away, without a restart.
 
 ## 0.7.2

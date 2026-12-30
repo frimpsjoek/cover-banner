@@ -481,6 +481,7 @@ const DEFAULT_SETTINGS = {
   basesShowMore: true,
   basesViewTabs: true,
   basesBulkSelect: true,
+  clipperFolder: "Clippings",
   basesHideToolbar: true,
 
   // defaults
@@ -702,6 +703,77 @@ function embedTools(embed) {
     embed.prepend(box);
   }
   return box;
+}
+
+// Templates for the official Obsidian Web Clipper, one per kind of page. The clipper picks
+// the most specific matching address, so "Web article" only catches what the others do not.
+// Each adds cssclasses that styles.css uses to lay the saved page out.
+const CLIPPER_TEMPLATES = (() => {
+  const P = (name, value, type = "text") => ({ name, value, type });
+  const DAY = '|date:"YYYY-MM-DD"';
+  const base = (t) => [P("type", t), P("tags", `clippings, type/${t}`, "multitext"), P("created", `{{date${DAY}}}`, "date"),
+    P("status", "unread"), P("cssclasses", `clip, clip-${t === "ai-chat" ? "chat" : t}`, "multitext")];
+  const head = [P("title", '{{title|replace:"\\n":" "|slice:0,140}}'), P("source", "{{url}}")];
+  const by = P("author", '{{author|split:", "|wikilink}}', "multitext");
+  const on = P("published", `{{published${DAY}}}`, "date");
+  const cover = P("cover", "{{image}}");
+  // The clipper checks plain addresses first and patterns after, so these two patterns
+  // must never both match: a blog is a blog, everything left over is an article.
+  const BLOG = "(?:[^/]+[.])?(?:substack|medium|ghost|wordpress|blogspot|hashnode|bearblog|tumblr)[.][a-z.]+(?:/|$)|dev[.]to/|blogs?[.][^/]+(?:/|$)|[^/]+[.]blog(?:/|$)|[^/]+/(?:blogs?|posts?)/";
+  const WIKI = "[a-z-]+[.](?:m[.])?wikipedia[.]org/";
+  const T = (id, icon, name, hint, folder, triggers, properties, body, noteNameFormat = '{{title|safe_name|slice:0,90}}') =>
+    ({ id, icon, name, hint, folder, triggers, properties, body, noteNameFormat });
+  return [
+    T("youtube", "play", "YouTube video", "Video, notes and transcript", "YouTube",
+      ["https://www.youtube.com/watch", "https://youtu.be/", "https://www.youtube.com/shorts/", "https://m.youtube.com/watch"],
+      [...head, by, on, cover, ...base("youtube")],
+      '![]({{url}})\n\n> [!info] About this video\n> {{description|truncate:400|replace:"\\n":"\\n> "}}\n\n## Notes\n\n\n{% if transcript %}## Transcript\n\n{{transcript|replace:"\\n**":"\\n\\n**"}}\n{% endif %}'),
+    T("instagram", "camera", "Instagram post", "Picture and caption", "Instagram", ["https://www.instagram.com/"],
+      [P("title", '{{meta:property:og:title|split:": "|first}}'), P("source", "{{url}}"), P("author", '{{meta:property:og:title|split:" on Instagram"|first|wikilink}}', "multitext"), cover, ...base("instagram")],
+      '![]({{image}})\n\n## Caption\n\n{{meta:property:og:title|split:": "|slice:1,99|join:": "}}\n\n## Why I saved it\n\n',
+      '{{meta:property:og:title|replace:" on Instagram: ":" - "|replace:"\\n":" "|safe_name|slice:0,80}}'),
+    T("blog", "rss", "Blog post", "Substack, Medium, WordPress and other blogs", "Blogs", [`/^https?://(?:${BLOG})/`],
+      [...head, by, on, P("site", "{{domain}}"), P("description", "{{description}}"), cover, ...base("blog")], "{{content}}\n"),
+    T("ai-chat", "message-square", "AI chat", "ChatGPT, Claude, Gemini and Grok", "AI Chats",
+      ["https://chatgpt.com/share", "https://chatgpt.com/c/", "https://claude.ai/share", "https://claude.ai/chat/",
+        "https://gemini.google.com/share", "https://gemini.google.com/app/", "https://g.co/gemini/share", "https://grok.com/"],
+      [...head, ...base("ai-chat")], "{{content}}\n"),
+    T("web", "globe", "Web article", "Any other page", "Web", [`/^https?://(?!${BLOG}|${WIKI})/`],
+      [...head, by, on, P("site", "{{domain}}"), P("description", "{{description}}"), cover, ...base("web")], "{{content}}\n"),
+    T("paper", "scroll-text", "Research paper", "arXiv, Nature, ACS, Science and more", "Papers",
+      ["https://arxiv.org/abs/", "https://doi.org/", "https://www.nature.com/articles/", "https://pubs.acs.org/doi/", "https://www.science.org/doi/",
+        "https://journals.aps.org/", "https://www.biorxiv.org/content/", "https://chemrxiv.org/"],
+      [...head, P("authors", "{{author}}", "multitext"), P("published", '{{meta:name:citation_date|replace:"/":"-" ?? meta:name:citation_online_date|replace:"/":"-" ?? published|date:"YYYY-MM-DD"}}', "date"),
+        P("doi", "{{meta:name:citation_doi}}"), ...base("paper")],
+      "> [!abstract] Abstract\n> {{meta:name:citation_abstract ?? description}}\n\n## Why it matters\n\n\n## Notes\n\n"),
+    T("github", "folder-git-2", "GitHub repo", "Name, description and readme", "Code", ["https://github.com/"],
+      [P("title", '{{url|split:"/"|slice:3,5|join:"/"}}'), P("source", "{{url}}"), P("description", "{{description}}"), ...base("github")],
+      "{{content}}\n", '{{url|split:"/"|slice:3,5|join:" - "|safe_name}}'),
+    T("x", "at-sign", "X post", "Post and thread", "Social", ["https://x.com/", "https://twitter.com/"], [...head, by, on, ...base("x")], "{{content}}\n"),
+    T("reddit", "messages-square", "Reddit thread", "Post and comments", "Social", ["https://www.reddit.com/", "https://old.reddit.com/"], [...head, by, on, ...base("reddit")], "{{content}}\n"),
+    T("linkedin", "briefcase", "LinkedIn post", "Post text", "Social", ["https://www.linkedin.com/"], [...head, by, on, ...base("linkedin")], '{{content|split:"[[]Like[^a-z]"|first}}\n'),
+    T("threads", "at-sign", "Threads post", "Post and replies", "Social", ["https://www.threads.com/", "https://www.threads.net/"], [...head, by, on, ...base("threads")], "{{content}}\n"),
+    T("bluesky", "cloud", "Bluesky post", "Post and replies", "Social", ["https://bsky.app/"], [...head, by, on, ...base("bluesky")], "{{content}}\n"),
+    T("facebook", "thumbs-up", "Facebook post", "Post text", "Social", ["https://www.facebook.com/", "https://m.facebook.com/"], [...head, by, ...base("facebook")], "{{content}}\n"),
+    T("tiktok", "music", "TikTok video", "Caption and link", "TikTok", ["https://www.tiktok.com/"], [...head, by, cover, ...base("tiktok")],
+      "![]({{image}})\n\n## Caption\n\n{{description}}\n\n## Why I saved it\n\n"),
+    T("hackernews", "flame", "Hacker News", "Post and comments", "Social", ["https://news.ycombinator.com/item"], [...head, by, on, ...base("hackernews")], "{{content}}\n"),
+    T("stackoverflow", "help-circle", "Stack Overflow", "Question and answers", "Code", ["https://stackoverflow.com/questions/", "https://superuser.com/questions/", "https://askubuntu.com/questions/"],
+      [...head, ...base("stackoverflow")],
+      "{{selectorHtml:#question .s-prose|markdown}}\n\n## Top answer\n\n{{selectorHtml:.answer:first-of-type .s-prose, #answers .answer.accepted-answer .s-prose|first|markdown}}\n"),
+    T("wikipedia", "book-open", "Wikipedia", "Article in any language", "Reference", [`/^https?://${WIKI}/`],
+      [...head, cover, ...base("wikipedia")], "{{content}}\n"),
+    T("podcast", "podcast", "Podcast episode", "Spotify and Apple Podcasts", "Podcasts", ["https://open.spotify.com/episode/", "https://podcasts.apple.com/"],
+      [...head, cover, ...base("podcast")], '> [!info] About this episode\n> {{description|replace:"\\n":"\\n> "}}\n\n[Listen]({{url}})\n\n## Notes\n\n'),
+    T("book", "book", "Book", "Goodreads and Google Books", "Books", ["https://www.goodreads.com/book/", "https://books.google.com/", "https://www.google.com/books/"],
+      [...head, by, cover, ...base("book")], '![]({{image}})\n\n> [!info] About this book\n> {{description|replace:"\\n":"\\n> "}}\n\n## Notes\n\n')
+  ];
+})();
+function clipperTemplateJson(t, root) {
+  return JSON.stringify({
+    schemaVersion: "0.1.0", name: t.name, behavior: "create", noteContentFormat: t.body, properties: t.properties,
+    triggers: t.triggers, noteNameFormat: t.noteNameFormat, path: [String(root || "").replace(/^\/+|\/+$/g, ""), t.folder].filter(Boolean).join("/")
+  }, null, 2);
 }
 
 class FolderPickModal extends FuzzySuggestModal {
@@ -1110,6 +1182,52 @@ class IconPickerModal extends Modal {
   }
 }
 
+class ClipperTemplatesModal extends Modal {
+  constructor(app, plugin) { super(app); this.plugin = plugin; }
+  onOpen() {
+    const { contentEl } = this, s = this.plugin.settings;
+    this.modalEl.addClass("cb-clipper");
+    contentEl.createEl("h2", { text: "Web Clipper templates" });
+    contentEl.createEl("p", { cls: "cb-clipper__lead", text: "Pages you save from the browser arrive in the right folder, already laid out." });
+    new Setting(contentEl).setName("Save clips in").setDesc("Each kind gets its own folder inside this one.")
+      .addText((t) => t.setPlaceholder("Clippings").setValue(s.clipperFolder ?? "Clippings").onChange(async (v) => {
+        s.clipperFolder = v.trim();
+        await this.plugin.saveSettings();
+      }));
+    const list = contentEl.createDiv({ cls: "cb-clipper__list" });
+    for (const t of CLIPPER_TEMPLATES) {
+      const row = list.createDiv({ cls: "cb-clipper__row" });
+      setIcon(row.createSpan({ cls: "cb-clipper__icon", attr: { "aria-hidden": "true" } }), t.icon);
+      const text = row.createDiv({ cls: "cb-clipper__text" });
+      text.createDiv({ text: t.name, cls: "cb-clipper__name" });
+      text.createDiv({ text: t.hint, cls: "cb-clipper__hint" });
+      const b = row.createEl("button", { text: "Copy", attr: { type: "button", "aria-label": `Copy ${t.name} template` } });
+      b.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(clipperTemplateJson(t, s.clipperFolder ?? "Clippings")); b.setText("Copied"); }
+        catch { b.setText("Try again"); }
+        setTimeout(() => b.setText("Copy"), 1600);
+      });
+    }
+    const steps = contentEl.createEl("ol", { cls: "cb-clipper__steps" });
+    steps.createEl("li", { text: "Save the templates with the button below." });
+    steps.createEl("li", { text: "In your browser, open the Web Clipper settings and choose Import under Templates." });
+    steps.createEl("li", { text: "Drop all the files in, or paste one you copied here." });
+    const foot = contentEl.createDiv({ cls: "modal-button-container" });
+    const save = foot.createEl("button", { text: `Save all ${CLIPPER_TEMPLATES.length}`, cls: "mod-cta", attr: { type: "button" } });
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      try {
+        const dir = await this.plugin.writeClipperTemplates();
+        save.setText("Saved");
+        new Notice(`Saved ${CLIPPER_TEMPLATES.length} templates in ${dir}`);
+        if (!obsidian.Platform?.isMobile) this.app.showInFolder?.(`${dir}/${CLIPPER_TEMPLATES[0].id}.json`);
+      } catch (e) { console.error("Better UI: templates", e); new Notice("Could not save the templates. Try again."); }
+      save.disabled = false;
+    });
+  }
+  onClose() { this.contentEl.empty(); }
+}
+
 class CoverBannerDashboardView extends ItemView {
   constructor(leaf, plugin) {
     super(leaf);
@@ -1136,352 +1254,235 @@ class CoverBannerDashboardView extends ItemView {
     // nothing
   }
 
+  // Order follows use: this note's cover, how covers look, how text reads. Everything set
+  // once and forgotten sits in the folded groups below.
   render() {
+    const plugin = this.plugin, s = plugin.settings;
     const scrollTop = this.contentEl.querySelector(".cover-banner-dashboard")?.scrollTop || 0;
+    this._open = this._open || new Set();
     this.containerEl.addClass("cover-banner-dashboard-view");
     this.contentEl.empty();
     this.contentEl.addClass("cover-banner-dashboard-host");
-    const el = this.contentEl.createDiv({ cls: "cover-banner-dashboard" });
-    el.setAttribute("tabindex", "0");
-    el.setAttribute("aria-label", "Cover and reading settings");
+    const el = this.contentEl.createDiv({ cls: "cover-banner-dashboard", attr: { tabindex: "0", "aria-label": "Better UI" } });
+    const file = plugin.getCurrentMarkdownFile();
+    this._shownPath = file?.path || "";
 
-    const header = el.createDiv({ cls: "cover-banner-dashboard__header" });
-    header.createEl("h3", { text: "Better UI" });
-    header.createDiv({ text: "Covers, fonts, and note styling.", cls: "cover-banner-dashboard__sub" });
-
-    const file = this.plugin.getCurrentMarkdownFile();
-    const fileName = file?.basename || "(no note selected)";
-    header.createDiv({ text: fileName, cls: "cover-banner-dashboard__sub" });
-
-    const actions = el.createDiv({ cls: "cover-banner-dashboard__actions" });
-
-    const mkBtn = (icon, label, onClick) => {
-      const b = actions.createEl("button", { cls: "cover-banner-dashboard__action", attr: { type: "button", "aria-label": label, title: label } });
-      setIcon(b, icon);
-      b.addEventListener("click", onClick);
-      return b;
+    const save = async () => { await plugin.saveSettings(); plugin.requestRefresh(); };
+    const row = (parent, label) => {
+      const r = parent.createEl("label", { cls: "cover-banner-dashboard__row" });
+      r.createSpan({ text: label, cls: "cover-banner-dashboard__label" });
+      return r;
+    };
+    const section = (title, note) => {
+      const box = el.createDiv({ cls: "cover-banner-dashboard__section" });
+      const h = box.createDiv({ cls: "cover-banner-dashboard__heading" });
+      h.createEl("h4", { text: title });
+      if (note) h.createSpan({ text: note });
+      return box;
+    };
+    const folded = (id, title) => {
+      const d = el.createEl("details", { cls: "cover-banner-dashboard__more" });
+      d.open = this._open.has(id);
+      const sum = d.createEl("summary");
+      sum.createSpan({ text: title });
+      setIcon(sum.createSpan({ cls: "cover-banner-dashboard__chevron", attr: { "aria-hidden": "true" } }), "chevron-right");
+      d.addEventListener("toggle", () => { if (d.open) this._open.add(id); else this._open.delete(id); });
+      return d.createDiv({ cls: "cover-banner-dashboard__body" });
+    };
+    const range = (parent, label, [min, max, step], value, show, set) => {
+      const r = row(parent, label);
+      const input = r.createEl("input", { type: "range" });
+      Object.assign(input, { min: String(min), max: String(max), step: String(step), value: String(value) });
+      const out = r.createSpan({ text: show(value), cls: "cover-banner-dashboard__value" });
+      const paint = () => { input.style.setProperty("--fill", `${((input.value - min) / (max - min)) * 100}%`); out.setText(show(Number(input.value))); };
+      paint();
+      input.addEventListener("input", async () => { paint(); set(Number(input.value)); await save(); });
+    };
+    const toggle = (parent, label, get, set) => {
+      const r = row(parent, label);
+      r.addClass("is-toggle");
+      const input = r.createEl("input", { type: "checkbox", cls: "cover-banner-dashboard__switch", attr: { role: "switch" } });
+      input.checked = !!get();
+      input.addEventListener("change", async () => { set(input.checked); await save(); });
+    };
+    const setting = (key) => [() => s[key], (v) => { s[key] = v; }];
+    const select = (parent, label, entries, value, set) => {
+      const r = row(parent, label);
+      const sel = r.createEl("select", { cls: "dropdown" });
+      for (const [v, text] of entries) sel.createEl("option", { text, value: v }).selected = v === value;
+      sel.addEventListener("change", async () => { set(sel.value); await save(); });
+      return sel;
+    };
+    // One choice out of a few, shown side by side. The marker slides to the picked one.
+    const choice = (parent, cls, label, entries, value, pick) => {
+      const g = parent.createDiv({ cls: `cover-banner-dashboard__choice ${cls}`, attr: { role: "radiogroup", "aria-label": label } });
+      const buttons = entries.map(([v, text, font]) => {
+        const b = g.createEl("button", { text, attr: { type: "button", role: "radio" } });
+        b.dataset.value = v;
+        if (font) b.style.fontFamily = font;
+        b.addEventListener("click", () => { mark(v); pick(v); });
+        b.addEventListener("keydown", (ev) => {
+          const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ev.key];
+          if (!step) return;
+          ev.preventDefault();
+          const next = buttons[(buttons.indexOf(b) + step + buttons.length) % buttons.length];
+          next.focus(); next.click();
+        });
+        return b;
+      });
+      const mark = (v) => {
+        const on = buttons.findIndex((b) => b.dataset.value === v);
+        g.style.setProperty("--pick", String(Math.max(0, on)));
+        g.toggleClass("is-custom", on < 0);
+        buttons.forEach((b, i) => {
+          b.setAttribute("aria-checked", String(i === on));
+          b.tabIndex = i === Math.max(0, on) ? 0 : -1;
+        });
+      };
+      mark(value);
+      return mark;
     };
 
-    mkBtn("wand-sparkles", "Auto-set banner (URL/Book)", async () => {
-      const f = this.plugin.getCurrentMarkdownFile();
-      if (!looksLikeMarkdownFile(f)) {
-        new Notice("Better UI: no active note");
-        return;
-      }
-      const ok = await this.plugin.autoSetForFile(f, { force: true, createEmptyOnFail: true });
-      new Notice(ok ? "Better UI: banner set" : "Better UI: no banner found");
-      this.plugin.requestRefresh();
-      this.render();
-    });
+    // This note
+    const noteBox = el.createDiv({ cls: "cover-banner-dashboard__note" });
+    const icon = noteBox.createEl("button", { cls: "cb-note-icon-btn", attr: { type: "button", "aria-label": "Change note icon" } });
+    const current = file ? plugin.getFaviconValueFromFrontmatter(plugin.getFrontmatterForFile(file)) : null;
+    this._shownIcon = current || "";
+    const raw = String(current || normalizeFieldValue(s.defaultFavicon) || "📝");
+    let iconSrc = null;
+    if (/^iconify:|^https?:/i.test(raw) || ICON_IMAGE_EXT_RE.test(raw)) {
+      try { iconSrc = file ? plugin.resolveNoteIconValueToSrc(file, raw) : null; } catch { iconSrc = null; }
+    }
+    if (iconSrc) icon.createEl("img", { attr: { src: iconSrc, alt: "" } });
+    else icon.setText(/^iconify:/i.test(raw) ? "◎" : raw);
+    icon.toggleClass("is-default", !current);
+    icon.disabled = !file;
+    icon.addEventListener("click", () => new IconPickerModal(this.app, plugin, file).open());
+    noteBox.createDiv({ text: file?.basename || "Open a note to give it a cover", cls: "cover-banner-dashboard__title" });
 
-    mkBtn("image-plus", "Pick a banner…", async () => {
-      const f = this.plugin.getCurrentMarkdownFile();
-      if (!looksLikeMarkdownFile(f)) {
-        new Notice("Better UI: no active note");
-        return;
-      }
-      new PexelsPickerModal(this.app, this.plugin, f).open();
-    });
-
-    mkBtn("eraser", "Clear invalid banner field", async () => {
-      const f = this.plugin.getCurrentMarkdownFile();
-      if (!looksLikeMarkdownFile(f)) {
-        new Notice("Better UI: no active note");
-        return;
-      }
-      const cleared = await this.plugin.clearInvalidPrimaryField(f);
-      new Notice(cleared ? "Cleared invalid banner field" : "Nothing to clear");
-      this.plugin.requestRefresh();
-      this.render();
-    });
-
-    // note icon: sits with the other quick actions and opens the icon picker
-    {
-      const current = this.plugin.getFaviconValueForActive();
-      const defaultIcon = normalizeFieldValue(this.plugin.settings.defaultFavicon) || "📝";
-      const raw = String(current || defaultIcon);
-      const b = actions.createEl("button", { cls: "cover-banner-dashboard__action cb-note-icon-btn", attr: { type: "button", "aria-label": "Note icon", title: current ? "Note icon (click to change)" : "Note icon: using default (click to change)" } });
-      let src = null;
-      if (/^iconify:|^https?:/i.test(raw) || ICON_IMAGE_EXT_RE.test(raw)) {
-        try { const f = this.plugin.getCurrentMarkdownFile(); src = f ? this.plugin.resolveNoteIconValueToSrc(f, raw) : null; } catch (e) { src = null; }
-      }
-      if (src) b.createEl("img", { attr: { src, alt: "" } });
-      else b.setText(/^iconify:/i.test(raw) ? "◎" : raw);
-      if (!current) b.addClass("is-default");
-      b.addEventListener("click", () => {
-        const f = this.plugin.getCurrentMarkdownFile();
-        if (!looksLikeMarkdownFile(f)) { new Notice("Better UI: no active note"); return; }
-        new IconPickerModal(this.app, this.plugin, f).open();
+    if (file) {
+      const value = String(plugin.getBannerValueFromFrontmatter(plugin.getFrontmatterForFile(file)) || "");
+      const grid = el.createDiv({ cls: "cover-banner-dashboard__covers", attr: { role: "group", "aria-label": "Covers" } });
+      // Decoding the photos is the slow part, so the tiles are built once and moved.
+      this._tiles = this._tiles || BUILTIN_COVERS.map((cover) => {
+        const b = createEl("button", { attr: { type: "button", "aria-label": cover.label, title: cover.label } });
+        b.createEl("img", { attr: { alt: "", decoding: "async", src: coverDataUri(cover) } });
+        b.addEventListener("click", () => this.setCover(cover, b));
+        b._cover = cover;
+        return b;
       });
-    }
-
-    // Settings, grouped: Type, Banner, Note
-
-    const addRange = (label, min, max, step, getVal, setVal) => {
-      const row = el.createDiv({ cls: "cover-banner-dashboard__row" });
-      row.createDiv({ text: label, cls: "cover-banner-dashboard__label" });
-      const input = row.createEl("input", { type: "range" });
-      input.min = String(min);
-      input.max = String(max);
-      input.step = String(step);
-      input.value = String(getVal());
-      const val = row.createDiv({ text: String(getVal()), cls: "cover-banner-dashboard__value" });
-      input.addEventListener("input", async () => {
-        val.setText(input.value);
-        await setVal(Number(input.value));
-        this.plugin.requestRefresh();
+      for (const b of this._tiles) {
+        b.setAttribute("aria-pressed", String(value.includes(`builtin-${b._cover.id}.webp`)));
+        grid.appendChild(b);
+      }
+      const acts = el.createDiv({ cls: "cover-banner-dashboard__actions" });
+      const act = (text, title, fn) => {
+        const b = acts.createEl("button", { text, attr: { type: "button", title } });
+        b.addEventListener("click", fn);
+        return b;
+      };
+      act("Search photos", "Search Pexels, or paste a link", () => new PexelsPickerModal(this.app, plugin, file).open());
+      act("Find one", "Use the picture from this note's link or book", async (ev) => {
+        const b = ev.currentTarget;
+        b.disabled = true; b.setText("Looking…");
+        const ok = await plugin.autoSetForFile(file, { force: true, createEmptyOnFail: false }).catch(() => false);
+        if (!ok) new Notice("No picture found for this note");
+        plugin.requestRefresh();
+        this.render();
       });
-    };
-
-    el.createEl("h4", { text: "Type", cls: "cover-banner-dashboard__section" });
-    const fontRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    fontRow.createDiv({ text: "Content font", cls: "cover-banner-dashboard__label" });
-    const fontSelect = fontRow.createEl("select");
-    for (const [value, preset] of Object.entries(CONTENT_FONT_PRESETS)) {
-      const option = fontRow.ownerDocument.createElement("option");
-      option.value = value;
-      option.text = preset.label;
-      option.selected = (this.plugin.settings.contentFont || "inter") === value;
-      fontSelect.appendChild(option);
-    }
-    fontSelect.addEventListener("change", async () => {
-      this.plugin.settings.contentFont = fontSelect.value;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    addRange("Font size (px)", 12, 32, 1, () => normalizeFontSize(this.plugin.settings.contentFontSize), async (value) => {
-      this.plugin.settings.contentFontSize = normalizeFontSize(value);
-      await this.plugin.saveSettings();
-    });
-
-    const codeFontRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    codeFontRow.createDiv({ text: "Code font", cls: "cover-banner-dashboard__label" });
-    const codeFontSelect = codeFontRow.createEl("select");
-    for (const [value, preset] of Object.entries(CODE_FONT_PRESETS)) {
-      const option = codeFontRow.ownerDocument.createElement("option");
-      option.value = value;
-      option.text = codeFontLabel(preset);
-      option.selected = (this.plugin.settings.codeFont || "theme") === value;
-      codeFontSelect.appendChild(option);
-    }
-    codeFontSelect.addEventListener("change", async () => {
-      this.plugin.settings.codeFont = codeFontSelect.value;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    const templateRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    templateRow.createDiv({ text: "Reading template", cls: "cover-banner-dashboard__label" });
-    const templateSelect = templateRow.createEl("select");
-    for (const [value, preset] of Object.entries(READING_TEMPLATE_PRESETS)) {
-      const option = templateRow.ownerDocument.createElement("option");
-      option.value = value;
-      option.text = preset.label;
-      option.selected = (this.plugin.settings.readingTemplate || "balanced") === value;
-      templateSelect.appendChild(option);
-    }
-    templateSelect.addEventListener("change", async () => {
-      this.plugin.settings.readingTemplate = templateSelect.value;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-    const templateHelp = el.createDiv({ cls: "cover-banner-dashboard__hint" });
-    const updateTemplateHelp = () => {
-      const preset = READING_TEMPLATE_PRESETS[templateSelect.value] || READING_TEMPLATE_PRESETS.balanced;
-      templateHelp.setText(preset.description);
-    };
-    templateSelect.addEventListener("change", updateTemplateHelp);
-    updateTemplateHelp();
-
-    const widthRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    widthRow.createDiv({ text: "Page width", cls: "cover-banner-dashboard__label" });
-    const widthSelect = widthRow.createEl("select");
-    for (const key of PAGE_WIDTH_ORDER) {
-      const option = widthRow.ownerDocument.createElement("option");
-      option.value = key;
-      option.text = PAGE_WIDTH_PRESETS[key].label;
-      option.selected = (this.plugin.settings.pageWidth || "narrow") === key;
-      widthSelect.appendChild(option);
-    }
-    widthSelect.addEventListener("change", async () => {
-      this.plugin.settings.pageWidth = widthSelect.value;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-    el.createDiv({ cls: "cover-banner-dashboard__hint", text: "Default for all notes. Give a note its own width with the ↔ banner button or a `width: narrow | wide | full` property." });
-
-    el.createEl("h4", { text: "Banner", cls: "cover-banner-dashboard__section" });
-    addRange("Height", 120, 520, 10, () => this.plugin.settings.heightPx, async (n) => {
-      this.plugin.settings.heightPx = Math.round(n);
-      await this.plugin.saveSettings();
-    });
-
-    addRange("Dim", 0, 0.8, 0.05, () => this.plugin.settings.dim, async (n) => {
-      this.plugin.settings.dim = Math.max(0, Math.min(1, n));
-      await this.plugin.saveSettings();
-    });
-
-    const fitRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    fitRow.createDiv({ text: "Fit", cls: "cover-banner-dashboard__label" });
-    const fit = fitRow.createEl("select");
-    for (const opt of ["cover", "contain", "fill", "scale-down", "none"]) {
-      const o = fitRow.ownerDocument.createElement("option");
-      o.value = opt;
-      o.text = opt;
-      if (this.plugin.settings.objectFit === opt) o.selected = true;
-      fit.appendChild(o);
-    }
-    fit.addEventListener("change", async () => {
-      this.plugin.settings.objectFit = fit.value;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    const cornersRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    cornersRow.createDiv({ text: "Rounded corners", cls: "cover-banner-dashboard__label" });
-    const cornersSelect = cornersRow.createEl("select");
-    for (const [value, label] of Object.entries(BANNER_CORNER_CHOICES)) {
-      const option = cornersRow.ownerDocument.createElement("option");
-      option.value = value;
-      option.text = label;
-      option.selected = (this.plugin.settings.bannerCorners || "all") === value;
-      cornersSelect.appendChild(option);
-    }
-    cornersSelect.addEventListener("change", async () => {
-      this.plugin.settings.bannerCorners = cornersSelect.value;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    addRange("Radius", 0, 40, 1, () => this.plugin.settings.borderRadiusPx, async (n) => {
-      this.plugin.settings.borderRadiusPx = Math.round(n);
-      await this.plugin.saveSettings();
-    });
-
-    const fadeRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    fadeRow.createDiv({ text: "Bottom fade", cls: "cover-banner-dashboard__label" });
-    const fadeToggle = fadeRow.createEl("input", { type: "checkbox" });
-    fadeToggle.checked = !!this.plugin.settings.fadeBottom;
-    fadeToggle.addEventListener("change", async () => {
-      this.plugin.settings.fadeBottom = !!fadeToggle.checked;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    addRange("Fade height (%)", 10, 100, 1, () => normalizeFadeSize(this.plugin.settings.fadeSize), async (n) => {
-      this.plugin.settings.fadeSize = normalizeFadeSize(n);
-      await this.plugin.saveSettings();
-    });
-
-    const parRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    parRow.createDiv({ text: "Parallax", cls: "cover-banner-dashboard__label" });
-    const parToggle = parRow.createEl("input", { type: "checkbox" });
-    parToggle.checked = !!this.plugin.settings.parallaxEnabled;
-    parToggle.addEventListener("change", async () => {
-      this.plugin.settings.parallaxEnabled = !!parToggle.checked;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    addRange("Parallax strength", 0, 1, 0.05, () => this.plugin.settings.parallaxStrength ?? 0.35, async (n) => {
-      this.plugin.settings.parallaxStrength = Math.max(0, Math.min(1, n));
-      await this.plugin.saveSettings();
-    });
-
-    const dragRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    dragRow.createDiv({ text: "Drag to reposition", cls: "cover-banner-dashboard__label" });
-    const dragToggle = dragRow.createEl("input", { type: "checkbox" });
-    dragToggle.checked = !!this.plugin.settings.dragToReposition;
-    dragToggle.addEventListener("change", async () => {
-      this.plugin.settings.dragToReposition = !!dragToggle.checked;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    const pinRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    pinRow.createDiv({ text: "Sticky (pin)", cls: "cover-banner-dashboard__label" });
-    const pinToggle = pinRow.createEl("input", { type: "checkbox" });
-    pinToggle.checked = !!this.plugin.settings.pinBanner;
-    pinToggle.addEventListener("change", async () => {
-      this.plugin.settings.pinBanner = !!pinToggle.checked;
-      await this.plugin.saveSettings();
-      new Notice(`Better UI: pinBanner = ${this.plugin.settings.pinBanner ? "ON" : "OFF"}`);
-      this.plugin.refreshAllViewBanners();
-      this.plugin.refreshDashboard();
-    });
-
-    const btnRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    btnRow.createDiv({ text: "Banner buttons", cls: "cover-banner-dashboard__label" });
-    const btnToggle = btnRow.createEl("input", { type: "checkbox" });
-    btnToggle.checked = !!this.plugin.settings.showBannerButtons;
-    btnToggle.addEventListener("change", async () => {
-      this.plugin.settings.showBannerButtons = !!btnToggle.checked;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    el.createEl("h4", { text: "Note", cls: "cover-banner-dashboard__section" });
-    const propertiesRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    propertiesRow.createDiv({ text: "Hide properties", cls: "cover-banner-dashboard__label" });
-    const propertiesToggle = propertiesRow.createEl("input", { type: "checkbox" });
-    propertiesToggle.checked = !!this.plugin.settings.hideProperties;
-    propertiesToggle.addEventListener("change", async () => {
-      this.plugin.settings.hideProperties = !!propertiesToggle.checked;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    const titleRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    titleRow.createDiv({ text: "Hide title", cls: "cover-banner-dashboard__label" });
-    const titleToggle = titleRow.createEl("input", { type: "checkbox" });
-    titleToggle.checked = !!this.plugin.settings.hideTitle;
-    titleToggle.addEventListener("change", async () => {
-      this.plugin.settings.hideTitle = !!titleToggle.checked;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    const markdownRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    markdownRow.createDiv({ text: "Enhanced Markdown", cls: "cover-banner-dashboard__label" });
-    const markdownToggle = markdownRow.createEl("input", { type: "checkbox" });
-    markdownToggle.checked = !!this.plugin.settings.enhancedMarkdown;
-    markdownToggle.addEventListener("change", async () => {
-      this.plugin.settings.enhancedMarkdown = !!markdownToggle.checked;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    const chatRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    chatRow.createDiv({ text: "AI chat formatting", cls: "cover-banner-dashboard__label" });
-    const chatToggle = chatRow.createEl("input", { type: "checkbox" });
-    chatToggle.checked = !!this.plugin.settings.formatAiChats;
-    chatToggle.addEventListener("change", async () => {
-      this.plugin.settings.formatAiChats = !!chatToggle.checked;
-      await this.plugin.saveSettings();
-      this.plugin.requestRefresh();
-    });
-
-    for (const [key, label] of [["chatCollapseTools", "Collapse tool calls and output"], ["chatHideThinking", "Hide thinking blocks"], ["basesShowMore", "Show more on long tables"], ["basesViewTabs", "View tabs on embedded tables"], ["basesBulkSelect", "Bulk select on embedded tables"], ["basesHideToolbar", "Hide filter toolbar on embedded tables"]]) {
-      const row = el.createDiv({ cls: "cover-banner-dashboard__row" });
-      row.createDiv({ text: label, cls: "cover-banner-dashboard__label" });
-      const toggle = row.createEl("input", { type: "checkbox" });
-      toggle.checked = !!this.plugin.settings[key];
-      toggle.addEventListener("change", async () => {
-        this.plugin.settings[key] = !!toggle.checked;
-        await this.plugin.saveSettings();
-        this.plugin.requestRefresh();
+      const remove = act("Remove", "Take the cover off this note", async () => {
+        await plugin.removeCover(file);
+        this._tiles.forEach((b) => b.setAttribute("aria-pressed", "false"));
+        remove.disabled = true;
       });
+      remove.disabled = !value;
+      this._remove = remove;
     }
 
-    const moreRow = el.createDiv({ cls: "cover-banner-dashboard__row" });
-    const moreBtn = moreRow.createEl("button", { text: "Defaults and API key in Settings…" });
-    moreBtn.style.gridColumn = "1 / -1";
-    moreBtn.addEventListener("click", () => {
+    // Look of every cover
+    const cover = section("Covers", "All notes");
+    range(cover, "Fade", [0, 100, 1], s.fadeBottom ? normalizeFadeSize(s.fadeSize) : 0, (n) => (n < 10 ? "Off" : `${n}%`), (n) => {
+      s.fadeBottom = n >= 10;
+      if (n >= 10) s.fadeSize = normalizeFadeSize(n);
+    });
+    range(cover, "Height", [120, 520, 10], s.heightPx, (n) => `${n}`, (n) => { s.heightPx = Math.round(n); });
+
+    // Text
+    const text = section("Text", "All notes");
+    const FEATURED = ["inter", "outfit", "georgia", "literata"];
+    let allFonts = null;
+    const setFont = async (v) => { s.contentFont = v; if (allFonts) allFonts.value = v; await save(); };
+    const markFont = choice(text, "is-fonts", "Font", FEATURED.map((k) => [k, CONTENT_FONT_PRESETS[k].label.split(/ [—(]/)[0], CONTENT_FONT_PRESETS[k].stack]), s.contentFont || "inter", setFont);
+    allFonts = select(text, "All fonts", Object.entries(CONTENT_FONT_PRESETS).map(([k, p]) => [k, p.label.split(/ [—(]/)[0]]), s.contentFont || "inter", (v) => { s.contentFont = v; markFont(v); });
+    range(text, "Size", [12, 32, 1], normalizeFontSize(s.contentFontSize), (n) => `${n}`, (n) => { s.contentFontSize = normalizeFontSize(n); });
+    choice(text, "is-width", "Page width", PAGE_WIDTH_ORDER.map((k) => [k, k[0].toUpperCase() + k.slice(1)]), s.pageWidth || "narrow", async (v) => { s.pageWidth = v; await save(); });
+    toggle(text, "Show properties", () => !s.hideProperties, (v) => { s.hideProperties = !v; });
+    toggle(text, "Show title", () => !s.hideTitle, (v) => { s.hideTitle = !v; });
+
+    // Set once
+    const more = folded("cover", "More cover options");
+    range(more, "Dim", [0, 0.8, 0.05], s.dim, (n) => `${Math.round(n * 100)}%`, (n) => { s.dim = Math.max(0, Math.min(1, n)); });
+    select(more, "Corners", Object.entries(BANNER_CORNER_CHOICES), s.bannerCorners || "all", (v) => { s.bannerCorners = v; });
+    range(more, "Corner size", [0, 40, 1], s.borderRadiusPx, (n) => `${n}`, (n) => { s.borderRadiusPx = Math.round(n); });
+    select(more, "Picture fit", [["cover", "Fill"], ["contain", "Whole picture"], ["fill", "Stretch"], ["scale-down", "Shrink only"], ["none", "Actual size"]], s.objectFit || "cover", (v) => { s.objectFit = v; });
+    toggle(more, "Drag to reposition", ...setting("dragToReposition"));
+    toggle(more, "Buttons on the cover", ...setting("showBannerButtons"));
+    toggle(more, "Keep in view on scroll", ...setting("pinBanner"));
+    toggle(more, "Depth on scroll", ...setting("parallaxEnabled"));
+    range(more, "Depth", [0, 1, 0.05], s.parallaxStrength ?? 0.35, (n) => `${Math.round(n * 100)}%`, (n) => { s.parallaxStrength = Math.max(0, Math.min(1, n)); });
+
+    const code = folded("reading", "Code and spacing");
+    select(code, "Spacing", Object.entries(READING_TEMPLATE_PRESETS).map(([k, p]) => [k, p.label]), s.readingTemplate || "balanced", (v) => { s.readingTemplate = v; });
+    select(code, "Code font", Object.entries(CODE_FONT_PRESETS).map(([k, p]) => [k, codeFontLabel(p)]), s.codeFont || "theme", (v) => { s.codeFont = v; });
+    toggle(code, "Cleaner Markdown", ...setting("enhancedMarkdown"));
+
+    const chats = folded("chats", "AI chats");
+    toggle(chats, "Lay out as a conversation", ...setting("formatAiChats"));
+    toggle(chats, "Fold tool calls", ...setting("chatCollapseTools"));
+    toggle(chats, "Fold thinking", ...setting("chatHideThinking"));
+
+    const tables = folded("tables", "Tables in notes");
+    toggle(tables, "View tabs", ...setting("basesViewTabs"));
+    toggle(tables, "Select rows", ...setting("basesBulkSelect"));
+    toggle(tables, "Show more on long tables", ...setting("basesShowMore"));
+    toggle(tables, "Hide filter bar", ...setting("basesHideToolbar"));
+
+    const clip = section("Web Clipper");
+    clip.createEl("p", { cls: "cover-banner-dashboard__hint", text: "Save videos, posts, papers and chats with a layout for each." });
+    clip.createEl("button", { text: "Set up templates", cls: "cover-banner-dashboard__wide", attr: { type: "button" } })
+      .addEventListener("click", () => new ClipperTemplatesModal(this.app, plugin).open());
+
+    el.createEl("button", { text: "All settings", cls: "cover-banner-dashboard__link", attr: { type: "button" } }).addEventListener("click", () => {
       this.app.setting?.open?.();
-      this.app.setting?.openTabById?.(this.plugin.manifest.id);
+      this.app.setting?.openTabById?.(plugin.manifest.id);
     });
     el.scrollTop = scrollTop;
+  }
+
+  // The note's cover or icon changed somewhere else: its buttons, the picker, or by hand.
+  syncNote(file) {
+    const fm = this.plugin.getFrontmatterForFile(file);
+    if ((this.plugin.getFaviconValueFromFrontmatter(fm) || "") !== this._shownIcon) return this.render();
+    const value = String(this.plugin.getBannerValueFromFrontmatter(fm) || "");
+    (this._tiles || []).forEach((b) => b.setAttribute("aria-pressed", String(value.includes(`builtin-${b._cover.id}.webp`))));
+    if (this._remove) this._remove.disabled = !value;
+  }
+
+  // The tile is marked at once; the cover itself cross-fades in the note.
+  async setCover(cover, tile) {
+    const file = this.app.vault.getAbstractFileByPath(this._shownPath); // the note the panel names
+    if (!file) return;
+    const before = this._tiles.map((b) => b.getAttribute("aria-pressed"));
+    this._tiles.forEach((b) => b.setAttribute("aria-pressed", String(b === tile)));
+    try {
+      await this.plugin.setFrontmatterPrimary(file, `[[${await this.plugin.writeBuiltinCover(cover)}]]`);
+      if (this._remove) this._remove.disabled = false;
+      this.plugin.requestRefresh();
+    } catch (e) {
+      console.error("Better UI: cover", e);
+      this._tiles.forEach((b, i) => b.setAttribute("aria-pressed", before[i]));
+      new Notice("Could not set this cover. Try again.");
+    }
   }
 }
 
@@ -1603,6 +1604,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
       this.addCommand({ id: `page-width-${key}`, name: `Page width: ${PAGE_WIDTH_PRESETS[key].label}`, callback: () => this.setPageWidth(key) });
     }
     this.addCommand({ id: "check-for-updates", name: "Check for plugin updates", callback: () => this.checkForUpdates(true) });
+    this.addCommand({ id: "web-clipper-templates", name: "Set up Web Clipper templates", callback: () => new ClipperTemplatesModal(this.app, this).open() });
 
     // Parallax bookkeeping (view-content el -> { banner, onScroll })
     this._parallaxMap = new WeakMap();
@@ -1623,12 +1625,18 @@ module.exports = class CoverBannerPlugin extends Plugin {
 
     this.registerEvent(this.app.workspace.on("active-leaf-change", () => {
       this._refreshDebounced();
-      this.refreshDashboard();
+      this.followNote();
+    }));
+    // Opening another note in the same tab does not change the active leaf.
+    this.registerEvent(this.app.workspace.on("file-open", () => this.followNote()));
+    this.registerEvent(this.app.metadataCache.on("changed", (file) => {
+      const view = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0]?.view;
+      if (view?._shownPath === file.path) view.syncNote?.(file);
     }));
     // Some Obsidian versions replace note-view content during layout changes.
     // Reapply presentation classes after that replacement so the hide options
     // remain effective across desktop versions and workspace restores.
-    this.registerEvent(this.app.workspace.on("layout-change", () => this._refreshDebounced()));
+    this.registerEvent(this.app.workspace.on("layout-change", () => { this._refreshDebounced(); this.followNote(); }));
     this.registerEvent(this.app.metadataCache.on("changed", () => this._refreshDebounced()));
 
     this.app.workspace.onLayoutReady(() => this.requestRefresh());
@@ -2040,6 +2048,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
         new BulkSetModal(this.app, files.length, async (key, value) => {
           for (const f of files) await this.app.fileManager.processFrontMatter(f, (fm) => { fm[key] = value; });
           new Notice(`Set ${key} on ${files.length} note${files.length === 1 ? "" : "s"}`);
+          embed._cbSel.clear(); setTimeout(refresh, 600);
         }).open();
       });
       mk("Delete", "is-danger", () => {
@@ -2108,7 +2117,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
 
   clearChatTurns(root) {
     root.querySelectorAll("[data-cb-role], [data-cb-think]").forEach((el) => {
-      el.classList.remove("cb-chat-head", "cb-chat-body", "cb-chat-collapse", "is-open", "cb-chat-thinking", "cb-chat-thinking-collapse");
+      el.classList.remove("cb-chat-rule", "cb-chat-head", "cb-chat-body", "cb-chat-collapse", "is-open", "cb-chat-thinking", "cb-chat-thinking-collapse");
       for (const c of [...el.classList]) if (c.startsWith("cb-chat-role-")) el.classList.remove(c);
       delete el.dataset.cbRole; delete el.dataset.cbTurn; delete el.dataset.cbCount; el.querySelectorAll(":scope > [data-cb-count]").forEach((x) => delete x.dataset.cbCount); delete el.dataset.cbThink;
     });
@@ -2121,6 +2130,7 @@ module.exports = class CoverBannerPlugin extends Plugin {
     this.clearChatTurns(root);
     if (!this._chatOpen) this._chatOpen = new Set();
     const headRe = /^\s*(user|assistant|system|developer|tool|human|you|me|ai|claude|chatgpt|gemini|grok|copilot|perplexity)\b/i;
+    const clippedRe = /^(you|user|claude|chatgpt|gemini|grok|copilot|perplexity|assistant)( said)?:?$/i;
     const roleOf = (word) => {
       const w = word.toLowerCase();
       if (w === "human" || w === "you" || w === "me") return "user";
@@ -2134,10 +2144,18 @@ module.exports = class CoverBannerPlugin extends Plugin {
     const path = file?.path || "";
     root.querySelectorAll(".markdown-preview-view .markdown-preview-sizer").forEach((sizer) => {
       const blocks = [...sizer.querySelectorAll(".markdown-preview-section > div")];
+      const clipped = !!sizer.closest(".clip-chat");
+      const clippedName = (block) => {
+        const p = clipped && block.querySelector(":scope > p");
+        const b = p && p.childElementCount === 1 && p.firstElementChild;
+        return b && b.tagName === "STRONG" && b.textContent.trim() === p.textContent.trim() && clippedRe.test(b.textContent.trim()) ? b : null;
+      };
       let role = null, turn = -1, head = null, count = 0, found = false;
       const finish = () => { if (head) { head.dataset.cbCount = String(count); const hh = head.querySelector(":scope > h2, :scope > h3, :scope > h4"); if (hh) hh.dataset.cbCount = String(count); } };
       for (const block of blocks) {
-        const h = block.querySelector(":scope > h2, :scope > h3, :scope > h4");
+        const h = block.querySelector(":scope > h2, :scope > h3, :scope > h4") || clippedName(block);
+        // The clipper also draws a line between turns; the turns themselves show that now.
+        if (clipped && !h && block.querySelector(":scope > hr")) { block.classList.add("cb-chat-rule"); continue; }
         if (h) {
           const text = (h.textContent || "").trim();
           const m = h.tagName === "H2" ? null : text.match(headRe);
@@ -2220,6 +2238,13 @@ module.exports = class CoverBannerPlugin extends Plugin {
     if (!leaf) leaf = this.app.workspace.getLeaf(true);
     await leaf.setViewState({ type: VIEW_TYPE, active: true });
     this.app.workspace.revealLeaf(leaf);
+  }
+
+  // Clicking in the panel also changes the active leaf. Rebuilding it then would destroy
+  // the control under the pointer, so only a different note does.
+  followNote() {
+    const view = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0]?.view;
+    if (view && view._shownPath !== (this.getCurrentMarkdownFile()?.path || "")) this.refreshDashboard();
   }
 
   refreshDashboard() {
@@ -3083,6 +3108,21 @@ module.exports = class CoverBannerPlugin extends Plugin {
     const path = `${this.settings.bannerFolder}/builtin-${cover.id}.webp`;
     if (!await this.app.vault.adapter.exists(path)) await this.app.vault.adapter.writeBinary(path, coverBytes(cover));
     return path;
+  }
+
+  async writeClipperTemplates() {
+    const root = (this.settings.clipperFolder ?? "Clippings").replace(/^\/+|\/+$/g, "");
+    const dir = [root, "Web Clipper templates"].filter(Boolean).join("/");
+    await ensureFolder(this.app, dir);
+    for (const t of CLIPPER_TEMPLATES) await this.app.vault.adapter.write(`${dir}/${t.id}.json`, clipperTemplateJson(t, root));
+    return dir;
+  }
+
+  // Clears whichever field the cover came from; the picture file stays in the vault.
+  async removeCover(file) {
+    const keys = [this.settings.fieldPrimary, ...(this.settings.fieldFallbacks || [])];
+    await this.app.fileManager.processFrontMatter(file, (fm) => { for (const k of keys) delete fm[k]; });
+    this.requestRefresh();
   }
 
   async ensurePrimaryFieldExists(file) {
