@@ -1715,6 +1715,19 @@ module.exports = class CoverBannerPlugin extends Plugin {
     this._observers = [];
     document.querySelectorAll(".cb-embed-tools, .cb-select-toggle, .cb-tools-toggle, .cb-select-bar, .cb-select-box, .cb-bases-more, .cb-view-tabs").forEach((n) => n.remove());
     document.querySelectorAll("[data-cb-select-obs], [data-cb-bases-obs], [data-cb-obs]").forEach((n) => { delete n.dataset.cbSelectObs; delete n.dataset.cbBasesObs; delete n.dataset.cbObs; });
+    // Take banners, their reserved space and our classes off every open note.
+    this.app.workspace.iterateAllLeaves((leaf) => {
+      const root = leaf.view?.containerEl;
+      if (!root) return;
+      root.querySelectorAll(".cover-banner").forEach((el) => {
+        el._scrollAwayCleanup?.();
+        el.remove();
+      });
+      this.clearChatTurns(root);
+      for (const el of [root, ...root.querySelectorAll('[class*="cover-banner"]')]) {
+        for (const c of [...el.classList]) if (c.startsWith("cover-banner")) el.classList.remove(c);
+      }
+    });
     // best-effort: detach dashboard leaves
     this.app.workspace.getLeavesOfType(VIEW_TYPE).forEach((leaf) => leaf.detach());
   }
